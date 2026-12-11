@@ -1,0 +1,1319 @@
+{
+  "alphabet": [
+    "alert",
+    "dismiss",
+    "lap",
+    "mode",
+    "reset",
+    "split",
+    "start"
+  ],
+  "format": "rct-fsm-v1",
+  "initial": "C[Normal/Clock]",
+  "schema": {
+    "datamodel": [],
+    "document": {
+      "datamodel_lang": "ecmascript",
+      "initial_attr": "Normal",
+      "initial_resolved": [
+        "Normal"
+      ],
+      "name": "05_nested_parallel_history",
+      "root_children": [
+        "Normal",
+        "Alert"
+      ],
+      "root_script": null,
+      "version": "1.0",
+      "xmlns": "http://www.w3.org/2005/07/scxml"
+    },
+    "domains": {
+      "clock_advance_vars": [],
+      "display_vars": [],
+      "event_data_domain": [],
+      "guard_vars": [],
+      "mutable_guard_vars": [],
+      "open_assign_vars": {},
+      "variable_domains": {},
+      "witness_vars": []
+    },
+    "hierarchy": [
+      {
+        "anonymous": false,
+        "child_order": [
+          "history",
+          "state",
+          "state",
+          "transition"
+        ],
+        "children": [
+          "Normal/H_normal",
+          "Normal/Clock",
+          "Normal/Stopwatch"
+        ],
+        "doc_order": 0,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": {
+          "actions": [],
+          "raw_targets": [
+            "Clock"
+          ],
+          "resolved_targets": [
+            "Normal/Clock"
+          ],
+          "style": "attr",
+          "trans_type": null
+        },
+        "kind": "state",
+        "local_id": "Normal",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": null,
+        "qpath": "Normal",
+        "transition_ids": [
+          "T0010"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 1,
+        "donedata_expr": null,
+        "history_type": "deep",
+        "initial": null,
+        "kind": "history",
+        "local_id": "H_normal",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Normal",
+        "qpath": "Normal/H_normal",
+        "transition_ids": [
+          "T0000"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 3,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "Clock",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Normal",
+        "qpath": "Normal/Clock",
+        "transition_ids": [
+          "T0001"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "history",
+          "state",
+          "parallel",
+          "transition"
+        ],
+        "children": [
+          "Normal/Stopwatch/H_sw",
+          "Normal/Stopwatch/Zero",
+          "Normal/Stopwatch/Running"
+        ],
+        "doc_order": 5,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": {
+          "actions": [],
+          "raw_targets": [
+            "H_sw"
+          ],
+          "resolved_targets": [
+            "Normal/Stopwatch/H_sw"
+          ],
+          "style": "attr",
+          "trans_type": null
+        },
+        "kind": "state",
+        "local_id": "Stopwatch",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Normal",
+        "qpath": "Normal/Stopwatch",
+        "transition_ids": [
+          "T0009"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 6,
+        "donedata_expr": null,
+        "history_type": "deep",
+        "initial": null,
+        "kind": "history",
+        "local_id": "H_sw",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Normal/Stopwatch",
+        "qpath": "Normal/Stopwatch/H_sw",
+        "transition_ids": [
+          "T0002"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 8,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "Zero",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Normal/Stopwatch",
+        "qpath": "Normal/Stopwatch/Zero",
+        "transition_ids": [
+          "T0003"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "state",
+          "state",
+          "transition"
+        ],
+        "children": [
+          "Normal/Stopwatch/Running/display",
+          "Normal/Stopwatch/Running/counter"
+        ],
+        "doc_order": 10,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "parallel",
+        "local_id": "Running",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Normal/Stopwatch",
+        "qpath": "Normal/Stopwatch/Running",
+        "transition_ids": [
+          "T0008"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "state",
+          "state"
+        ],
+        "children": [
+          "Normal/Stopwatch/Running/display/live",
+          "Normal/Stopwatch/Running/display/frozen"
+        ],
+        "doc_order": 11,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": {
+          "actions": [],
+          "raw_targets": [
+            "live"
+          ],
+          "resolved_targets": [
+            "Normal/Stopwatch/Running/display/live"
+          ],
+          "style": "attr",
+          "trans_type": null
+        },
+        "kind": "state",
+        "local_id": "display",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Normal/Stopwatch/Running",
+        "qpath": "Normal/Stopwatch/Running/display",
+        "transition_ids": []
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 12,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "live",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Normal/Stopwatch/Running/display",
+        "qpath": "Normal/Stopwatch/Running/display/live",
+        "transition_ids": [
+          "T0004"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 14,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "frozen",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Normal/Stopwatch/Running/display",
+        "qpath": "Normal/Stopwatch/Running/display/frozen",
+        "transition_ids": [
+          "T0005"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "state",
+          "state"
+        ],
+        "children": [
+          "Normal/Stopwatch/Running/counter/counting",
+          "Normal/Stopwatch/Running/counter/paused"
+        ],
+        "doc_order": 16,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": {
+          "actions": [],
+          "raw_targets": [
+            "counting"
+          ],
+          "resolved_targets": [
+            "Normal/Stopwatch/Running/counter/counting"
+          ],
+          "style": "attr",
+          "trans_type": null
+        },
+        "kind": "state",
+        "local_id": "counter",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Normal/Stopwatch/Running",
+        "qpath": "Normal/Stopwatch/Running/counter",
+        "transition_ids": []
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 17,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "counting",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Normal/Stopwatch/Running/counter",
+        "qpath": "Normal/Stopwatch/Running/counter/counting",
+        "transition_ids": [
+          "T0006"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 19,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "paused",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Normal/Stopwatch/Running/counter",
+        "qpath": "Normal/Stopwatch/Running/counter/paused",
+        "transition_ids": [
+          "T0007"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 24,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "Alert",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": null,
+        "qpath": "Alert",
+        "transition_ids": [
+          "T0011"
+        ]
+      }
+    ],
+    "histories": [
+      "Normal/H_normal",
+      "Normal/Stopwatch/H_sw"
+    ],
+    "options": {
+      "include_cycle_ticks": true,
+      "include_data_advance": true
+    },
+    "reachability_stats": {
+      "reachable_states": 22,
+      "total_source_transitions": 12,
+      "total_transitions": 43,
+      "unique_configs": 7,
+      "witnessed_source_transitions": 10
+    },
+    "schema_version": "1.0",
+    "transition_catalog": [
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 2,
+        "event": null,
+        "raw_targets": [
+          "Clock"
+        ],
+        "resolved_targets": [
+          "Normal/Clock"
+        ],
+        "source_qpath": "Normal/H_normal",
+        "trans_id": "T0000",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 4,
+        "event": "mode",
+        "raw_targets": [
+          "Stopwatch"
+        ],
+        "resolved_targets": [
+          "Normal/Stopwatch"
+        ],
+        "source_qpath": "Normal/Clock",
+        "trans_id": "T0001",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 7,
+        "event": null,
+        "raw_targets": [
+          "Zero"
+        ],
+        "resolved_targets": [
+          "Normal/Stopwatch/Zero"
+        ],
+        "source_qpath": "Normal/Stopwatch/H_sw",
+        "trans_id": "T0002",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 9,
+        "event": "start",
+        "raw_targets": [
+          "Running"
+        ],
+        "resolved_targets": [
+          "Normal/Stopwatch/Running"
+        ],
+        "source_qpath": "Normal/Stopwatch/Zero",
+        "trans_id": "T0003",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 13,
+        "event": "lap",
+        "raw_targets": [
+          "frozen"
+        ],
+        "resolved_targets": [
+          "Normal/Stopwatch/Running/display/frozen"
+        ],
+        "source_qpath": "Normal/Stopwatch/Running/display/live",
+        "trans_id": "T0004",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 15,
+        "event": "lap",
+        "raw_targets": [
+          "live"
+        ],
+        "resolved_targets": [
+          "Normal/Stopwatch/Running/display/live"
+        ],
+        "source_qpath": "Normal/Stopwatch/Running/display/frozen",
+        "trans_id": "T0005",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 18,
+        "event": "split",
+        "raw_targets": [
+          "paused"
+        ],
+        "resolved_targets": [
+          "Normal/Stopwatch/Running/counter/paused"
+        ],
+        "source_qpath": "Normal/Stopwatch/Running/counter/counting",
+        "trans_id": "T0006",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 20,
+        "event": "split",
+        "raw_targets": [
+          "counting"
+        ],
+        "resolved_targets": [
+          "Normal/Stopwatch/Running/counter/counting"
+        ],
+        "source_qpath": "Normal/Stopwatch/Running/counter/paused",
+        "trans_id": "T0007",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": "In('live') && In('paused')",
+        "doc_order": 21,
+        "event": "reset",
+        "raw_targets": [
+          "Zero"
+        ],
+        "resolved_targets": [
+          "Normal/Stopwatch/Zero"
+        ],
+        "source_qpath": "Normal/Stopwatch/Running",
+        "trans_id": "T0008",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 22,
+        "event": "mode",
+        "raw_targets": [
+          "Clock"
+        ],
+        "resolved_targets": [
+          "Normal/Clock"
+        ],
+        "source_qpath": "Normal/Stopwatch",
+        "trans_id": "T0009",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 23,
+        "event": "alert",
+        "raw_targets": [
+          "Alert"
+        ],
+        "resolved_targets": [
+          "Alert"
+        ],
+        "source_qpath": "Normal",
+        "trans_id": "T0010",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 25,
+        "event": "dismiss",
+        "raw_targets": [
+          "H_normal"
+        ],
+        "resolved_targets": [
+          "Normal/H_normal"
+        ],
+        "source_qpath": "Alert",
+        "trans_id": "T0011",
+        "trans_type": null
+      }
+    ]
+  },
+  "states": [
+    {
+      "config": [
+        "Alert"
+      ],
+      "data": {},
+      "history": {
+        "Normal/H_normal": [
+          "Normal/Clock"
+        ],
+        "Normal/Stopwatch/H_sw": [
+          "Normal/Stopwatch/Running/display/frozen",
+          "Normal/Stopwatch/Running/counter/counting"
+        ]
+      },
+      "state": "C[Alert]|H[Normal/H_normal=Normal/Clock,Normal/Stopwatch/H_sw=Normal/Stopwatch/Running/display/frozen+Normal/Stopwatch/Running/counter/counting]",
+      "transitions": [
+        {
+          "fired": [
+            "T0011"
+          ],
+          "input": "dismiss",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Clock]|H[Normal/Stopwatch/H_sw=Normal/Stopwatch/Running/display/frozen+Normal/Stopwatch/Running/counter/counting]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Alert"
+      ],
+      "data": {},
+      "history": {
+        "Normal/H_normal": [
+          "Normal/Clock"
+        ],
+        "Normal/Stopwatch/H_sw": [
+          "Normal/Stopwatch/Running/display/frozen",
+          "Normal/Stopwatch/Running/counter/paused"
+        ]
+      },
+      "state": "C[Alert]|H[Normal/H_normal=Normal/Clock,Normal/Stopwatch/H_sw=Normal/Stopwatch/Running/display/frozen+Normal/Stopwatch/Running/counter/paused]",
+      "transitions": [
+        {
+          "fired": [
+            "T0011"
+          ],
+          "input": "dismiss",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Clock]|H[Normal/Stopwatch/H_sw=Normal/Stopwatch/Running/display/frozen+Normal/Stopwatch/Running/counter/paused]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Alert"
+      ],
+      "data": {},
+      "history": {
+        "Normal/H_normal": [
+          "Normal/Clock"
+        ],
+        "Normal/Stopwatch/H_sw": [
+          "Normal/Stopwatch/Running/display/live",
+          "Normal/Stopwatch/Running/counter/counting"
+        ]
+      },
+      "state": "C[Alert]|H[Normal/H_normal=Normal/Clock,Normal/Stopwatch/H_sw=Normal/Stopwatch/Running/display/live+Normal/Stopwatch/Running/counter/counting]",
+      "transitions": [
+        {
+          "fired": [
+            "T0011"
+          ],
+          "input": "dismiss",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Clock]|H[Normal/Stopwatch/H_sw=Normal/Stopwatch/Running/display/live+Normal/Stopwatch/Running/counter/counting]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Alert"
+      ],
+      "data": {},
+      "history": {
+        "Normal/H_normal": [
+          "Normal/Clock"
+        ],
+        "Normal/Stopwatch/H_sw": [
+          "Normal/Stopwatch/Running/display/live",
+          "Normal/Stopwatch/Running/counter/paused"
+        ]
+      },
+      "state": "C[Alert]|H[Normal/H_normal=Normal/Clock,Normal/Stopwatch/H_sw=Normal/Stopwatch/Running/display/live+Normal/Stopwatch/Running/counter/paused]",
+      "transitions": [
+        {
+          "fired": [
+            "T0011"
+          ],
+          "input": "dismiss",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Clock]|H[Normal/Stopwatch/H_sw=Normal/Stopwatch/Running/display/live+Normal/Stopwatch/Running/counter/paused]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Alert"
+      ],
+      "data": {},
+      "history": {
+        "Normal/H_normal": [
+          "Normal/Clock"
+        ],
+        "Normal/Stopwatch/H_sw": [
+          "Normal/Stopwatch/Zero"
+        ]
+      },
+      "state": "C[Alert]|H[Normal/H_normal=Normal/Clock,Normal/Stopwatch/H_sw=Normal/Stopwatch/Zero]",
+      "transitions": [
+        {
+          "fired": [
+            "T0011"
+          ],
+          "input": "dismiss",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Clock]|H[Normal/Stopwatch/H_sw=Normal/Stopwatch/Zero]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Alert"
+      ],
+      "data": {},
+      "history": {
+        "Normal/H_normal": [
+          "Normal/Clock"
+        ]
+      },
+      "state": "C[Alert]|H[Normal/H_normal=Normal/Clock]",
+      "transitions": [
+        {
+          "fired": [
+            "T0011"
+          ],
+          "input": "dismiss",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Clock]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Alert"
+      ],
+      "data": {},
+      "history": {
+        "Normal/H_normal": [
+          "Normal/Stopwatch/Running/display/frozen",
+          "Normal/Stopwatch/Running/counter/counting"
+        ],
+        "Normal/Stopwatch/H_sw": [
+          "Normal/Stopwatch/Running/display/frozen",
+          "Normal/Stopwatch/Running/counter/counting"
+        ]
+      },
+      "state": "C[Alert]|H[Normal/H_normal=Normal/Stopwatch/Running/display/frozen+Normal/Stopwatch/Running/counter/counting,Normal/Stopwatch/H_sw=Normal/Stopwatch/Running/display/frozen+Normal/Stopwatch/Running/counter/counting]",
+      "transitions": [
+        {
+          "fired": [
+            "T0011"
+          ],
+          "input": "dismiss",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Stopwatch/Running/display/frozen,Normal/Stopwatch/Running/counter/counting]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Alert"
+      ],
+      "data": {},
+      "history": {
+        "Normal/H_normal": [
+          "Normal/Stopwatch/Running/display/frozen",
+          "Normal/Stopwatch/Running/counter/paused"
+        ],
+        "Normal/Stopwatch/H_sw": [
+          "Normal/Stopwatch/Running/display/frozen",
+          "Normal/Stopwatch/Running/counter/paused"
+        ]
+      },
+      "state": "C[Alert]|H[Normal/H_normal=Normal/Stopwatch/Running/display/frozen+Normal/Stopwatch/Running/counter/paused,Normal/Stopwatch/H_sw=Normal/Stopwatch/Running/display/frozen+Normal/Stopwatch/Running/counter/paused]",
+      "transitions": [
+        {
+          "fired": [
+            "T0011"
+          ],
+          "input": "dismiss",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Stopwatch/Running/display/frozen,Normal/Stopwatch/Running/counter/paused]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Alert"
+      ],
+      "data": {},
+      "history": {
+        "Normal/H_normal": [
+          "Normal/Stopwatch/Running/display/live",
+          "Normal/Stopwatch/Running/counter/counting"
+        ],
+        "Normal/Stopwatch/H_sw": [
+          "Normal/Stopwatch/Running/display/live",
+          "Normal/Stopwatch/Running/counter/counting"
+        ]
+      },
+      "state": "C[Alert]|H[Normal/H_normal=Normal/Stopwatch/Running/display/live+Normal/Stopwatch/Running/counter/counting,Normal/Stopwatch/H_sw=Normal/Stopwatch/Running/display/live+Normal/Stopwatch/Running/counter/counting]",
+      "transitions": [
+        {
+          "fired": [
+            "T0011"
+          ],
+          "input": "dismiss",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Stopwatch/Running/display/live,Normal/Stopwatch/Running/counter/counting]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Alert"
+      ],
+      "data": {},
+      "history": {
+        "Normal/H_normal": [
+          "Normal/Stopwatch/Running/display/live",
+          "Normal/Stopwatch/Running/counter/paused"
+        ],
+        "Normal/Stopwatch/H_sw": [
+          "Normal/Stopwatch/Running/display/live",
+          "Normal/Stopwatch/Running/counter/paused"
+        ]
+      },
+      "state": "C[Alert]|H[Normal/H_normal=Normal/Stopwatch/Running/display/live+Normal/Stopwatch/Running/counter/paused,Normal/Stopwatch/H_sw=Normal/Stopwatch/Running/display/live+Normal/Stopwatch/Running/counter/paused]",
+      "transitions": [
+        {
+          "fired": [
+            "T0011"
+          ],
+          "input": "dismiss",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Stopwatch/Running/display/live,Normal/Stopwatch/Running/counter/paused]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Alert"
+      ],
+      "data": {},
+      "history": {
+        "Normal/H_normal": [
+          "Normal/Stopwatch/Zero"
+        ],
+        "Normal/Stopwatch/H_sw": [
+          "Normal/Stopwatch/Zero"
+        ]
+      },
+      "state": "C[Alert]|H[Normal/H_normal=Normal/Stopwatch/Zero,Normal/Stopwatch/H_sw=Normal/Stopwatch/Zero]",
+      "transitions": [
+        {
+          "fired": [
+            "T0011"
+          ],
+          "input": "dismiss",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Stopwatch/Zero]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Normal/Clock"
+      ],
+      "data": {},
+      "history": {},
+      "state": "C[Normal/Clock]",
+      "transitions": [
+        {
+          "fired": [
+            "T0001"
+          ],
+          "input": "mode",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Stopwatch/Zero]"
+        },
+        {
+          "fired": [
+            "T0010"
+          ],
+          "input": "alert",
+          "kind": "external",
+          "output": [],
+          "target": "C[Alert]|H[Normal/H_normal=Normal/Clock]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Normal/Clock"
+      ],
+      "data": {},
+      "history": {
+        "Normal/Stopwatch/H_sw": [
+          "Normal/Stopwatch/Running/display/frozen",
+          "Normal/Stopwatch/Running/counter/counting"
+        ]
+      },
+      "state": "C[Normal/Clock]|H[Normal/Stopwatch/H_sw=Normal/Stopwatch/Running/display/frozen+Normal/Stopwatch/Running/counter/counting]",
+      "transitions": [
+        {
+          "fired": [
+            "T0001"
+          ],
+          "input": "mode",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Stopwatch/Running/display/frozen,Normal/Stopwatch/Running/counter/counting]"
+        },
+        {
+          "fired": [
+            "T0010"
+          ],
+          "input": "alert",
+          "kind": "external",
+          "output": [],
+          "target": "C[Alert]|H[Normal/H_normal=Normal/Clock,Normal/Stopwatch/H_sw=Normal/Stopwatch/Running/display/frozen+Normal/Stopwatch/Running/counter/counting]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Normal/Clock"
+      ],
+      "data": {},
+      "history": {
+        "Normal/Stopwatch/H_sw": [
+          "Normal/Stopwatch/Running/display/frozen",
+          "Normal/Stopwatch/Running/counter/paused"
+        ]
+      },
+      "state": "C[Normal/Clock]|H[Normal/Stopwatch/H_sw=Normal/Stopwatch/Running/display/frozen+Normal/Stopwatch/Running/counter/paused]",
+      "transitions": [
+        {
+          "fired": [
+            "T0001"
+          ],
+          "input": "mode",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Stopwatch/Running/display/frozen,Normal/Stopwatch/Running/counter/paused]"
+        },
+        {
+          "fired": [
+            "T0010"
+          ],
+          "input": "alert",
+          "kind": "external",
+          "output": [],
+          "target": "C[Alert]|H[Normal/H_normal=Normal/Clock,Normal/Stopwatch/H_sw=Normal/Stopwatch/Running/display/frozen+Normal/Stopwatch/Running/counter/paused]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Normal/Clock"
+      ],
+      "data": {},
+      "history": {
+        "Normal/Stopwatch/H_sw": [
+          "Normal/Stopwatch/Running/display/live",
+          "Normal/Stopwatch/Running/counter/counting"
+        ]
+      },
+      "state": "C[Normal/Clock]|H[Normal/Stopwatch/H_sw=Normal/Stopwatch/Running/display/live+Normal/Stopwatch/Running/counter/counting]",
+      "transitions": [
+        {
+          "fired": [
+            "T0001"
+          ],
+          "input": "mode",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Stopwatch/Running/display/live,Normal/Stopwatch/Running/counter/counting]"
+        },
+        {
+          "fired": [
+            "T0010"
+          ],
+          "input": "alert",
+          "kind": "external",
+          "output": [],
+          "target": "C[Alert]|H[Normal/H_normal=Normal/Clock,Normal/Stopwatch/H_sw=Normal/Stopwatch/Running/display/live+Normal/Stopwatch/Running/counter/counting]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Normal/Clock"
+      ],
+      "data": {},
+      "history": {
+        "Normal/Stopwatch/H_sw": [
+          "Normal/Stopwatch/Running/display/live",
+          "Normal/Stopwatch/Running/counter/paused"
+        ]
+      },
+      "state": "C[Normal/Clock]|H[Normal/Stopwatch/H_sw=Normal/Stopwatch/Running/display/live+Normal/Stopwatch/Running/counter/paused]",
+      "transitions": [
+        {
+          "fired": [
+            "T0001"
+          ],
+          "input": "mode",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Stopwatch/Running/display/live,Normal/Stopwatch/Running/counter/paused]"
+        },
+        {
+          "fired": [
+            "T0010"
+          ],
+          "input": "alert",
+          "kind": "external",
+          "output": [],
+          "target": "C[Alert]|H[Normal/H_normal=Normal/Clock,Normal/Stopwatch/H_sw=Normal/Stopwatch/Running/display/live+Normal/Stopwatch/Running/counter/paused]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Normal/Clock"
+      ],
+      "data": {},
+      "history": {
+        "Normal/Stopwatch/H_sw": [
+          "Normal/Stopwatch/Zero"
+        ]
+      },
+      "state": "C[Normal/Clock]|H[Normal/Stopwatch/H_sw=Normal/Stopwatch/Zero]",
+      "transitions": [
+        {
+          "fired": [
+            "T0001"
+          ],
+          "input": "mode",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Stopwatch/Zero]"
+        },
+        {
+          "fired": [
+            "T0010"
+          ],
+          "input": "alert",
+          "kind": "external",
+          "output": [],
+          "target": "C[Alert]|H[Normal/H_normal=Normal/Clock,Normal/Stopwatch/H_sw=Normal/Stopwatch/Zero]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Normal/Stopwatch/Running/display/frozen",
+        "Normal/Stopwatch/Running/counter/counting"
+      ],
+      "data": {},
+      "history": {},
+      "state": "C[Normal/Stopwatch/Running/display/frozen,Normal/Stopwatch/Running/counter/counting]",
+      "transitions": [
+        {
+          "fired": [
+            "T0005"
+          ],
+          "input": "lap",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Stopwatch/Running/display/live,Normal/Stopwatch/Running/counter/counting]"
+        },
+        {
+          "fired": [
+            "T0009"
+          ],
+          "input": "mode",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Clock]|H[Normal/Stopwatch/H_sw=Normal/Stopwatch/Running/display/frozen+Normal/Stopwatch/Running/counter/counting]"
+        },
+        {
+          "fired": [
+            "T0010"
+          ],
+          "input": "alert",
+          "kind": "external",
+          "output": [],
+          "target": "C[Alert]|H[Normal/H_normal=Normal/Stopwatch/Running/display/frozen+Normal/Stopwatch/Running/counter/counting,Normal/Stopwatch/H_sw=Normal/Stopwatch/Running/display/frozen+Normal/Stopwatch/Running/counter/counting]"
+        },
+        {
+          "fired": [
+            "T0006"
+          ],
+          "input": "split",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Stopwatch/Running/display/frozen,Normal/Stopwatch/Running/counter/paused]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Normal/Stopwatch/Running/display/frozen",
+        "Normal/Stopwatch/Running/counter/paused"
+      ],
+      "data": {},
+      "history": {},
+      "state": "C[Normal/Stopwatch/Running/display/frozen,Normal/Stopwatch/Running/counter/paused]",
+      "transitions": [
+        {
+          "fired": [
+            "T0005"
+          ],
+          "input": "lap",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Stopwatch/Running/display/live,Normal/Stopwatch/Running/counter/paused]"
+        },
+        {
+          "fired": [
+            "T0009"
+          ],
+          "input": "mode",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Clock]|H[Normal/Stopwatch/H_sw=Normal/Stopwatch/Running/display/frozen+Normal/Stopwatch/Running/counter/paused]"
+        },
+        {
+          "fired": [
+            "T0010"
+          ],
+          "input": "alert",
+          "kind": "external",
+          "output": [],
+          "target": "C[Alert]|H[Normal/H_normal=Normal/Stopwatch/Running/display/frozen+Normal/Stopwatch/Running/counter/paused,Normal/Stopwatch/H_sw=Normal/Stopwatch/Running/display/frozen+Normal/Stopwatch/Running/counter/paused]"
+        },
+        {
+          "fired": [
+            "T0007"
+          ],
+          "input": "split",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Stopwatch/Running/display/frozen,Normal/Stopwatch/Running/counter/counting]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Normal/Stopwatch/Running/display/live",
+        "Normal/Stopwatch/Running/counter/counting"
+      ],
+      "data": {},
+      "history": {},
+      "state": "C[Normal/Stopwatch/Running/display/live,Normal/Stopwatch/Running/counter/counting]",
+      "transitions": [
+        {
+          "fired": [
+            "T0004"
+          ],
+          "input": "lap",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Stopwatch/Running/display/frozen,Normal/Stopwatch/Running/counter/counting]"
+        },
+        {
+          "fired": [
+            "T0009"
+          ],
+          "input": "mode",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Clock]|H[Normal/Stopwatch/H_sw=Normal/Stopwatch/Running/display/live+Normal/Stopwatch/Running/counter/counting]"
+        },
+        {
+          "fired": [
+            "T0010"
+          ],
+          "input": "alert",
+          "kind": "external",
+          "output": [],
+          "target": "C[Alert]|H[Normal/H_normal=Normal/Stopwatch/Running/display/live+Normal/Stopwatch/Running/counter/counting,Normal/Stopwatch/H_sw=Normal/Stopwatch/Running/display/live+Normal/Stopwatch/Running/counter/counting]"
+        },
+        {
+          "fired": [
+            "T0006"
+          ],
+          "input": "split",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Stopwatch/Running/display/live,Normal/Stopwatch/Running/counter/paused]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Normal/Stopwatch/Running/display/live",
+        "Normal/Stopwatch/Running/counter/paused"
+      ],
+      "data": {},
+      "history": {},
+      "state": "C[Normal/Stopwatch/Running/display/live,Normal/Stopwatch/Running/counter/paused]",
+      "transitions": [
+        {
+          "fired": [
+            "T0004"
+          ],
+          "input": "lap",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Stopwatch/Running/display/frozen,Normal/Stopwatch/Running/counter/paused]"
+        },
+        {
+          "fired": [
+            "T0008"
+          ],
+          "input": "reset",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Stopwatch/Zero]"
+        },
+        {
+          "fired": [
+            "T0009"
+          ],
+          "input": "mode",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Clock]|H[Normal/Stopwatch/H_sw=Normal/Stopwatch/Running/display/live+Normal/Stopwatch/Running/counter/paused]"
+        },
+        {
+          "fired": [
+            "T0010"
+          ],
+          "input": "alert",
+          "kind": "external",
+          "output": [],
+          "target": "C[Alert]|H[Normal/H_normal=Normal/Stopwatch/Running/display/live+Normal/Stopwatch/Running/counter/paused,Normal/Stopwatch/H_sw=Normal/Stopwatch/Running/display/live+Normal/Stopwatch/Running/counter/paused]"
+        },
+        {
+          "fired": [
+            "T0007"
+          ],
+          "input": "split",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Stopwatch/Running/display/live,Normal/Stopwatch/Running/counter/counting]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Normal/Stopwatch/Zero"
+      ],
+      "data": {},
+      "history": {},
+      "state": "C[Normal/Stopwatch/Zero]",
+      "transitions": [
+        {
+          "fired": [
+            "T0003"
+          ],
+          "input": "start",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Stopwatch/Running/display/live,Normal/Stopwatch/Running/counter/counting]"
+        },
+        {
+          "fired": [
+            "T0009"
+          ],
+          "input": "mode",
+          "kind": "external",
+          "output": [],
+          "target": "C[Normal/Clock]|H[Normal/Stopwatch/H_sw=Normal/Stopwatch/Zero]"
+        },
+        {
+          "fired": [
+            "T0010"
+          ],
+          "input": "alert",
+          "kind": "external",
+          "output": [],
+          "target": "C[Alert]|H[Normal/H_normal=Normal/Stopwatch/Zero,Normal/Stopwatch/H_sw=Normal/Stopwatch/Zero]"
+        }
+      ]
+    }
+  ]
+}

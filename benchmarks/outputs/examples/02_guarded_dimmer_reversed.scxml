@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" name="02_guarded_dimmer" initial="Off">
+  <datamodel>
+    <data id="level" expr="0"/>
+  </datamodel>
+  <state id="Off">
+    <onentry>
+      <assign location="level" expr="0"/>
+    </onentry>
+    <transition event="toggle" target="On">
+      <assign location="level" expr="3"/>
+    </transition>
+  </state>
+  <state id="On">
+    <transition event="toggle" target="Off"/>
+    <transition event="step" cond="level > 1" target="On">
+      <assign location="level" expr="level - 1"/>
+    </transition>
+    <transition event="step" cond="level &lt;= 1" target="On">
+      <assign location="level" expr="3"/>
+    </transition>
+  </state>
+</scxml>

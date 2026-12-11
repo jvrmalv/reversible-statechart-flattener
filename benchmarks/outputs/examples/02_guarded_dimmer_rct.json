@@ -1,0 +1,333 @@
+{
+  "alphabet": [
+    "step",
+    "toggle"
+  ],
+  "format": "rct-fsm-v1",
+  "initial": "C[Off]|D[level=0]",
+  "schema": {
+    "datamodel": [
+      {
+        "expr": "0",
+        "id": "level"
+      }
+    ],
+    "document": {
+      "datamodel_lang": "ecmascript",
+      "initial_attr": "Off",
+      "initial_resolved": [
+        "Off"
+      ],
+      "name": "02_guarded_dimmer",
+      "root_children": [
+        "Off",
+        "On"
+      ],
+      "root_script": null,
+      "version": "1.0",
+      "xmlns": "http://www.w3.org/2005/07/scxml"
+    },
+    "domains": {
+      "clock_advance_vars": [],
+      "display_vars": [],
+      "event_data_domain": [],
+      "guard_vars": [
+        "level"
+      ],
+      "mutable_guard_vars": [
+        "level"
+      ],
+      "open_assign_vars": {},
+      "variable_domains": {
+        "level": [
+          -1,
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "witness_vars": []
+    },
+    "hierarchy": [
+      {
+        "anonymous": false,
+        "child_order": [
+          "onentry",
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 0,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "Off",
+        "onentry_blocks": [
+          [
+            {
+              "expr": "0",
+              "location": "level",
+              "op": "assign"
+            }
+          ]
+        ],
+        "onexit_blocks": [],
+        "parent_qpath": null,
+        "qpath": "Off",
+        "transition_ids": [
+          "T0000"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition",
+          "transition",
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 2,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "On",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": null,
+        "qpath": "On",
+        "transition_ids": [
+          "T0001",
+          "T0002",
+          "T0003"
+        ]
+      }
+    ],
+    "histories": [],
+    "options": {
+      "include_cycle_ticks": true,
+      "include_data_advance": true
+    },
+    "reachability_stats": {
+      "reachable_states": 4,
+      "total_source_transitions": 4,
+      "total_transitions": 7,
+      "unique_configs": 2,
+      "witnessed_source_transitions": 4
+    },
+    "schema_version": "1.0",
+    "transition_catalog": [
+      {
+        "actions": [
+          {
+            "expr": "3",
+            "location": "level",
+            "op": "assign"
+          }
+        ],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 1,
+        "event": "toggle",
+        "raw_targets": [
+          "On"
+        ],
+        "resolved_targets": [
+          "On"
+        ],
+        "source_qpath": "Off",
+        "trans_id": "T0000",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 3,
+        "event": "toggle",
+        "raw_targets": [
+          "Off"
+        ],
+        "resolved_targets": [
+          "Off"
+        ],
+        "source_qpath": "On",
+        "trans_id": "T0001",
+        "trans_type": null
+      },
+      {
+        "actions": [
+          {
+            "expr": "level - 1",
+            "location": "level",
+            "op": "assign"
+          }
+        ],
+        "child_index": 1,
+        "cond": "level > 1",
+        "doc_order": 4,
+        "event": "step",
+        "raw_targets": [
+          "On"
+        ],
+        "resolved_targets": [
+          "On"
+        ],
+        "source_qpath": "On",
+        "trans_id": "T0002",
+        "trans_type": null
+      },
+      {
+        "actions": [
+          {
+            "expr": "3",
+            "location": "level",
+            "op": "assign"
+          }
+        ],
+        "child_index": 2,
+        "cond": "level <= 1",
+        "doc_order": 5,
+        "event": "step",
+        "raw_targets": [
+          "On"
+        ],
+        "resolved_targets": [
+          "On"
+        ],
+        "source_qpath": "On",
+        "trans_id": "T0003",
+        "trans_type": null
+      }
+    ]
+  },
+  "states": [
+    {
+      "config": [
+        "Off"
+      ],
+      "data": {
+        "level": 0
+      },
+      "history": {},
+      "state": "C[Off]|D[level=0]",
+      "transitions": [
+        {
+          "fired": [
+            "T0000"
+          ],
+          "input": "toggle",
+          "kind": "external",
+          "output": [
+            "assign level=3"
+          ],
+          "target": "C[On]|D[level=3]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "On"
+      ],
+      "data": {
+        "level": 1
+      },
+      "history": {},
+      "state": "C[On]|D[level=1]",
+      "transitions": [
+        {
+          "fired": [
+            "T0001"
+          ],
+          "input": "toggle",
+          "kind": "external",
+          "output": [
+            "assign level=0"
+          ],
+          "target": "C[Off]|D[level=0]"
+        },
+        {
+          "fired": [
+            "T0003"
+          ],
+          "input": "step",
+          "kind": "external",
+          "output": [
+            "assign level=3"
+          ],
+          "target": "C[On]|D[level=3]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "On"
+      ],
+      "data": {
+        "level": 2
+      },
+      "history": {},
+      "state": "C[On]|D[level=2]",
+      "transitions": [
+        {
+          "fired": [
+            "T0001"
+          ],
+          "input": "toggle",
+          "kind": "external",
+          "output": [
+            "assign level=0"
+          ],
+          "target": "C[Off]|D[level=0]"
+        },
+        {
+          "fired": [
+            "T0002"
+          ],
+          "input": "step",
+          "kind": "external",
+          "output": [
+            "assign level=level - 1"
+          ],
+          "target": "C[On]|D[level=1]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "On"
+      ],
+      "data": {
+        "level": 3
+      },
+      "history": {},
+      "state": "C[On]|D[level=3]",
+      "transitions": [
+        {
+          "fired": [
+            "T0001"
+          ],
+          "input": "toggle",
+          "kind": "external",
+          "output": [
+            "assign level=0"
+          ],
+          "target": "C[Off]|D[level=0]"
+        },
+        {
+          "fired": [
+            "T0002"
+          ],
+          "input": "step",
+          "kind": "external",
+          "output": [
+            "assign level=level - 1"
+          ],
+          "target": "C[On]|D[level=2]"
+        }
+      ]
+    }
+  ]
+}

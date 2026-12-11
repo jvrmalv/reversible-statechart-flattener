@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" name="01_hierarchy_oven" initial="off">
+  <state id="off">
+    <transition event="power" target="on"/>
+  </state>
+  <state id="on" initial="idle">
+    <transition event="power" target="off"/>
+    <state id="idle">
+      <transition event="start" target="preheating"/>
+    </state>
+    <state id="preheating">
+      <transition event="temp_ok" target="baking"/>
+      <transition event="cancel" target="idle"/>
+    </state>
+    <state id="baking">
+      <transition event="done" target="idle"/>
+    </state>
+  </state>
+</scxml>

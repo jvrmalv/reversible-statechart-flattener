@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" name="09_final_and_raise" initial="Workflow">
+  <state id="Workflow" initial="Step1">
+    <state id="Step1">
+      <onentry>
+        <raise event="auto_advance"/>
+      </onentry>
+      <transition event="auto_advance" target="Step2"/>
+    </state>
+    <state id="Step2">
+      <transition event="finish" target="Done"/>
+    </state>
+    <final id="Done">
+      <donedata>
+        <content expr="'completed'"/>
+      </donedata>
+    </final>
+    <transition event="done.state.Workflow" target="Finished"/>
+  </state>
+  <state id="Finished">
+    <transition event="restart" target="Workflow"/>
+  </state>
+</scxml>

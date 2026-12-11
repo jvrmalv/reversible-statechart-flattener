@@ -1,0 +1,288 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" name="watch">
+  <datamodel>
+    <data id="time" expr="0"/>
+    <data id="alarm_1_time" expr="0"/>
+    <data id="alarm_1_enabled" expr="false"/>
+    <data id="alarm_2_time" expr="0"/>
+    <data id="alarm_2_enabled" expr="false"/>
+    <data id="chime_enabled" expr="false"/>
+    <data id="stop_time" expr="0"/>
+    <data id="stop_lap_time" expr="0"/>
+    <data id="stop_display_time" expr="0"/>
+    <data id="time_set" expr="0"/>
+    <data id="display_first" expr="0"/>
+    <data id="display_second" expr="0"/>
+    <data id="display_third" expr="0"/>
+    <data id="display_text" expr=""/>
+  </datamodel>
+  <parallel>
+    <state id="modes">
+      <initial>
+        <transition target="Regular" type="internal"/>
+      </initial>
+      <state id="Regular">
+        <transition type="internal">
+          <assign location="time_set" expr="0"/>
+        </transition>
+        <initial>
+          <transition target="Clock" type="internal"/>
+        </initial>
+        <history id="deep_entry" type="deep">
+          <transition target="Clock"/>
+        </history>
+        <state id="Clock">
+          <onentry>
+            <if cond="time_set > 0">
+              <assign location="time" expr="time_set"/>
+            </if>
+          </onentry>
+          <transition cond="time % 10 == 0" type="internal">
+            <assign location="display_first" expr="(time / 36000) % 24"/>
+            <assign location="display_second" expr="(time / 600) % 60"/>
+            <assign location="display_third" expr="(time / 10) % 60"/>
+            <assign location="display_text" expr="''"/>
+          </transition>
+          <initial>
+            <transition target="normal" type="internal"/>
+          </initial>
+          <state id="wait_set">
+            <onentry>
+              <send event="wait_set_t_0_timeEvent_0" delay="2s"/>
+            </onentry>
+            <onexit>
+              <cancel sendid="wait_set_t_0_timeEvent_0"/>
+            </onexit>
+            <transition event="wait_set_t_0_timeEvent_0" target="normal"/>
+            <transition event="button.set" target="SetTime">
+              <assign location="time_set" expr="time"/>
+            </transition>
+          </state>
+          <state id="normal">
+            <transition event="button.set" target="wait_set"/>
+          </state>
+          <transition event="button.onoff" target="Date"/>
+          <transition event="button.mode" target="Alarm_1"/>
+        </state>
+        <state id="Date">
+          <onentry>
+            <send event="Date_t_1_timeEvent_0" delay="120s"/>
+          </onentry>
+          <onexit>
+            <cancel sendid="Date_t_1_timeEvent_0"/>
+          </onexit>
+          <onentry>
+            <assign location="display_first" expr="24"/>
+            <assign location="display_second" expr="12"/>
+            <assign location="display_third" expr="2005"/>
+            <assign location="display_text" expr="'Date'"/>
+          </onentry>
+          <transition event="button.onoff" target="Clock"/>
+          <transition event="Date_t_1_timeEvent_0" target="Clock"/>
+        </state>
+        <history id="time_set" type="shallow">
+          <transition target="Clock"/>
+        </history>
+        <state id="Alarm_1">
+          <onentry>
+            <if cond="time_set > 0">
+              <assign location="alarm_1_time" expr="time_set"/>
+            </if>
+          </onentry>
+          <transition type="internal">
+            <assign location="display_first" expr="(alarm_1_time / 36000) % 24"/>
+            <assign location="display_second" expr="(alarm_1_time / 600) % 60"/>
+            <assign location="display_third" expr="(alarm_1_time / 10) % 60"/>
+            <assign location="display_text" expr="(alarm_1_enabled) ? 'Alarm 1 ON' : 'Alarm 1 OFF'"/>
+          </transition>
+          <transition event="button.onoff" type="internal">
+            <assign location="alarm_1_enabled" expr="!alarm_1_enabled"/>
+          </transition>
+          <transition event="button.set" target="SetTime">
+            <assign location="time_set" expr="alarm_1_time"/>
+          </transition>
+          <transition event="button.mode" target="Alarm_2"/>
+        </state>
+        <state id="Alarm_2">
+          <onentry>
+            <if cond="time_set > 0">
+              <assign location="alarm_2_time" expr="time_set"/>
+            </if>
+          </onentry>
+          <transition type="internal">
+            <assign location="display_first" expr="(alarm_2_time / 36000) % 24"/>
+            <assign location="display_second" expr="(alarm_2_time / 600) % 60"/>
+            <assign location="display_third" expr="(alarm_2_time / 10) % 60"/>
+            <assign location="display_text" expr="(alarm_2_enabled) ? 'Alarm 2 ON' : 'Alarm 2 OFF'"/>
+          </transition>
+          <transition event="button.onoff" type="internal">
+            <assign location="alarm_2_enabled" expr="!alarm_2_enabled"/>
+          </transition>
+          <transition event="button.set" target="SetTime">
+            <assign location="time_set" expr="alarm_2_time"/>
+          </transition>
+          <transition event="button.mode" target="Set_Chime"/>
+        </state>
+        <state id="Stop_Watch">
+          <transition type="internal">
+            <assign location="display_first" expr="(alarm_2_time / 600) % 60"/>
+            <assign location="display_second" expr="(stop_display_time / 10) % 60"/>
+            <assign location="display_third" expr="(stop_display_time) % 10"/>
+            <assign location="display_text" expr="'Stop'"/>
+          </transition>
+          <initial>
+            <transition target="Stop_Watch.entry_0" type="internal"/>
+          </initial>
+          <state id="Zero">
+            <onentry>
+              <assign location="stop_time" expr="0"/>
+              <assign location="stop_lap_time" expr="0"/>
+            </onentry>
+            <transition event="button.light" target="Operation"/>
+          </state>
+          <parallel id="Operation">
+            <state id="display">
+              <initial>
+                <transition target="regular" type="internal"/>
+              </initial>
+              <state id="regular">
+                <transition type="internal">
+                  <assign location="stop_display_time" expr="stop_time"/>
+                </transition>
+                <transition event="button.onoff" target="lap"/>
+              </state>
+              <state id="lap">
+                <onentry>
+                  <assign location="stop_lap_time" expr="stop_time - stop_lap_time"/>
+                  <assign location="stop_display_time" expr="stop_lap_time"/>
+                </onentry>
+                <transition event="button.onoff" target="regular"/>
+              </state>
+            </state>
+            <state id="run">
+              <initial>
+                <transition target="count" type="internal"/>
+              </initial>
+              <state id="count">
+                <transition type="internal">
+                  <assign location="stop_time" expr="stop_time + 1"/>
+                </transition>
+                <transition event="button.light" target="pause"/>
+              </state>
+              <state id="pause">
+                <transition event="button.light" target="count"/>
+              </state>
+            </state>
+            <transition cond="In(&apos;pause&apos;) &amp;&amp; In(&apos;regular&apos;)" target="Zero"/>
+            <transition event="button.onoff" cond="In(&apos;pause&apos;) &amp;&amp; In(&apos;regular&apos;)" target="Zero"/>
+          </parallel>
+          <history id="Stop_Watch.entry_0" type="deep">
+            <transition target="Zero"/>
+          </history>
+          <transition event="button.mode" target="Clock"/>
+        </state>
+        <state id="Set_Chime">
+          <onentry>
+            <assign location="display_text" expr="(chime_enabled) ? 'Chime ON' : 'Chime OFF'"/>
+          </onentry>
+          <transition event="button.mode" target="Stop_Watch"/>
+          <transition event="button.onoff" target="Set_Chime">
+            <assign location="chime_enabled" expr="!chime_enabled"/>
+          </transition>
+        </state>
+        <transition cond="time == alarm_1_time &amp;&amp; alarm_1_enabled" target="alarm_1_beeps"/>
+        <transition cond="time == alarm_2_time &amp;&amp; alarm_2_enabled" target="alarm_2_beeps"/>
+      </state>
+      <state id="Alarm">
+        <onentry>
+          <send event="Alarm_t_0_timeEvent_0" delay="30s"/>
+        </onentry>
+        <onexit>
+          <cancel sendid="Alarm_t_0_timeEvent_0"/>
+        </onexit>
+        <initial>
+          <transition target="alarm_1_beeps" type="internal"/>
+        </initial>
+        <state id="alarm_1_beeps"/>
+        <state id="alarm_2_beeps"/>
+        <transition event="Alarm_t_0_timeEvent_0" target="deep_entry"/>
+        <transition event="button.mode" target="deep_entry"/>
+        <transition event="button.light" target="deep_entry"/>
+        <transition event="button.set" target="deep_entry"/>
+        <transition event="button.onoff" target="deep_entry"/>
+      </state>
+      <state id="SetTime">
+        <onentry>
+          <send event="SetTime_t_1_timeEvent_0" delay="120s"/>
+        </onentry>
+        <onexit>
+          <cancel sendid="SetTime_t_1_timeEvent_0"/>
+        </onexit>
+        <onentry>
+          <assign location="display_first" expr="(time_set / 36000) % 24"/>
+          <assign location="display_second" expr="(time_set / 600) % 60"/>
+          <assign location="display_third" expr="(time_set / 10) % 60"/>
+        </onentry>
+        <initial>
+          <transition target="hr" type="internal"/>
+        </initial>
+        <state id="sec">
+          <transition event="button.onoff" type="internal">
+            <assign location="display_third" expr="(display_third + 1) % 60"/>
+          </transition>
+          <transition event="button.set" target="time_set">
+            <assign location="time_set" expr="(3600 * display_first + 60 * display_second + display_third) * 10"/>
+          </transition>
+        </state>
+        <state id="min">
+          <transition event="button.onoff" type="internal">
+            <assign location="display_second" expr="((display_second + 1) % 60)"/>
+          </transition>
+          <transition event="button.set" target="sec"/>
+        </state>
+        <state id="hr">
+          <transition event="button.onoff" type="internal">
+            <assign location="display_first" expr="((display_first + 1) % 24)"/>
+          </transition>
+          <transition event="button.set" target="min"/>
+        </state>
+        <transition event="button.light" target="time_set"/>
+        <transition event="SetTime_t_1_timeEvent_0" target="time_set"/>
+      </state>
+      <transition type="internal">
+        <assign location="time" expr="time + 1"/>
+      </transition>
+      <transition cond="time >= 864000" type="internal">
+        <assign location="time" expr="0"/>
+      </transition>
+    </state>
+    <state id="chime">
+      <initial>
+        <transition target="quiet" type="internal"/>
+      </initial>
+      <state id="quiet">
+        <transition cond="chime_enabled &amp;&amp; time % 36000 == 0" target="beep"/>
+      </state>
+      <state id="beep">
+        <onentry>
+          <send event="beep_t_0_timeEvent_0" delay="2s"/>
+        </onentry>
+        <onexit>
+          <cancel sendid="beep_t_0_timeEvent_0"/>
+        </onexit>
+        <transition event="beep_t_0_timeEvent_0" target="quiet"/>
+      </state>
+    </state>
+    <state id="light">
+      <initial>
+        <transition target="off" type="internal"/>
+      </initial>
+      <state id="off">
+        <transition event="button.light" target="on"/>
+      </state>
+      <state id="on">
+        <transition event="button.light_r" target="off"/>
+      </state>
+    </state>
+  </parallel>
+</scxml>

@@ -1,0 +1,529 @@
+{
+  "alphabet": [
+    "arm",
+    "arm_timeout",
+    "cancel",
+    "disarm"
+  ],
+  "format": "rct-fsm-v1",
+  "initial": "C[Standby]|D[armed=false,retries=0]",
+  "schema": {
+    "datamodel": [
+      {
+        "expr": "0",
+        "id": "retries"
+      },
+      {
+        "expr": "false",
+        "id": "armed"
+      },
+      {
+        "expr": "'idle'",
+        "id": "status_msg"
+      }
+    ],
+    "document": {
+      "datamodel_lang": "ecmascript",
+      "initial_attr": "Standby",
+      "initial_resolved": [
+        "Standby"
+      ],
+      "name": "06_entry_exit_if_timers",
+      "root_children": [
+        "Standby",
+        "Arming",
+        "Armed"
+      ],
+      "root_script": null,
+      "version": "1.0",
+      "xmlns": "http://www.w3.org/2005/07/scxml"
+    },
+    "domains": {
+      "clock_advance_vars": [],
+      "display_vars": [
+        "status_msg"
+      ],
+      "event_data_domain": [],
+      "guard_vars": [
+        "armed",
+        "retries"
+      ],
+      "mutable_guard_vars": [
+        "armed",
+        "retries"
+      ],
+      "open_assign_vars": {},
+      "variable_domains": {
+        "armed": [
+          false,
+          true
+        ],
+        "retries": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "witness_vars": []
+    },
+    "hierarchy": [
+      {
+        "anonymous": false,
+        "child_order": [
+          "onentry",
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 0,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "Standby",
+        "onentry_blocks": [
+          [
+            {
+              "expr": "false",
+              "location": "armed",
+              "op": "assign"
+            },
+            {
+              "expr": "'standby'",
+              "location": "status_msg",
+              "op": "assign"
+            }
+          ]
+        ],
+        "onexit_blocks": [],
+        "parent_qpath": null,
+        "qpath": "Standby",
+        "transition_ids": [
+          "T0000"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "onentry",
+          "onexit",
+          "transition",
+          "transition",
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 2,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "Arming",
+        "onentry_blocks": [
+          [
+            {
+              "content_expr": null,
+              "content_text": null,
+              "delay": "2s",
+              "delayexpr": null,
+              "event": "arm_timeout",
+              "eventexpr": null,
+              "op": "send",
+              "sendid": "arm_timer",
+              "target": null,
+              "type": null
+            },
+            {
+              "branches": [
+                {
+                  "body": [
+                    {
+                      "expr": "retries + 1",
+                      "location": "retries",
+                      "op": "assign"
+                    }
+                  ],
+                  "cond": "retries < 2"
+                },
+                {
+                  "body": [
+                    {
+                      "expr": "true",
+                      "location": "armed",
+                      "op": "assign"
+                    }
+                  ],
+                  "cond": null
+                }
+              ],
+              "op": "if"
+            }
+          ]
+        ],
+        "onexit_blocks": [
+          [
+            {
+              "op": "cancel",
+              "sendid": "arm_timer"
+            }
+          ]
+        ],
+        "parent_qpath": null,
+        "qpath": "Arming",
+        "transition_ids": [
+          "T0001",
+          "T0002",
+          "T0003"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "onentry",
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 6,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "Armed",
+        "onentry_blocks": [
+          [
+            {
+              "expr": "'armed'",
+              "location": "status_msg",
+              "op": "assign"
+            }
+          ]
+        ],
+        "onexit_blocks": [],
+        "parent_qpath": null,
+        "qpath": "Armed",
+        "transition_ids": [
+          "T0004"
+        ]
+      }
+    ],
+    "histories": [],
+    "options": {
+      "include_cycle_ticks": true,
+      "include_data_advance": true
+    },
+    "reachability_stats": {
+      "reachable_states": 7,
+      "total_source_transitions": 5,
+      "total_transitions": 10,
+      "unique_configs": 3,
+      "witnessed_source_transitions": 5
+    },
+    "schema_version": "1.0",
+    "transition_catalog": [
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 1,
+        "event": "arm",
+        "raw_targets": [
+          "Arming"
+        ],
+        "resolved_targets": [
+          "Arming"
+        ],
+        "source_qpath": "Standby",
+        "trans_id": "T0000",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": "armed",
+        "doc_order": 3,
+        "event": "arm_timeout",
+        "raw_targets": [
+          "Armed"
+        ],
+        "resolved_targets": [
+          "Armed"
+        ],
+        "source_qpath": "Arming",
+        "trans_id": "T0001",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 1,
+        "cond": "!armed",
+        "doc_order": 4,
+        "event": "arm_timeout",
+        "raw_targets": [
+          "Standby"
+        ],
+        "resolved_targets": [
+          "Standby"
+        ],
+        "source_qpath": "Arming",
+        "trans_id": "T0002",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 2,
+        "cond": null,
+        "doc_order": 5,
+        "event": "cancel",
+        "raw_targets": [
+          "Standby"
+        ],
+        "resolved_targets": [
+          "Standby"
+        ],
+        "source_qpath": "Arming",
+        "trans_id": "T0003",
+        "trans_type": null
+      },
+      {
+        "actions": [
+          {
+            "expr": "0",
+            "location": "retries",
+            "op": "assign"
+          }
+        ],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 7,
+        "event": "disarm",
+        "raw_targets": [
+          "Standby"
+        ],
+        "resolved_targets": [
+          "Standby"
+        ],
+        "source_qpath": "Armed",
+        "trans_id": "T0004",
+        "trans_type": null
+      }
+    ]
+  },
+  "states": [
+    {
+      "config": [
+        "Armed"
+      ],
+      "data": {
+        "armed": true,
+        "retries": 2
+      },
+      "history": {},
+      "state": "C[Armed]|D[armed=true,retries=2]",
+      "transitions": [
+        {
+          "fired": [
+            "T0004"
+          ],
+          "input": "disarm",
+          "kind": "external",
+          "output": [
+            "assign retries=0",
+            "assign armed=false",
+            "assign status_msg='standby'"
+          ],
+          "target": "C[Standby]|D[armed=false,retries=0]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Arming"
+      ],
+      "data": {
+        "armed": false,
+        "retries": 1
+      },
+      "history": {},
+      "state": "C[Arming]|D[armed=false,retries=1]",
+      "transitions": [
+        {
+          "fired": [
+            "T0002"
+          ],
+          "input": "arm_timeout",
+          "kind": "timer",
+          "output": [
+            "cancel arm_timer",
+            "assign armed=false",
+            "assign status_msg='standby'"
+          ],
+          "target": "C[Standby]|D[armed=false,retries=1]"
+        },
+        {
+          "fired": [
+            "T0003"
+          ],
+          "input": "cancel",
+          "kind": "external",
+          "output": [
+            "cancel arm_timer",
+            "assign armed=false",
+            "assign status_msg='standby'"
+          ],
+          "target": "C[Standby]|D[armed=false,retries=1]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Arming"
+      ],
+      "data": {
+        "armed": false,
+        "retries": 2
+      },
+      "history": {},
+      "state": "C[Arming]|D[armed=false,retries=2]",
+      "transitions": [
+        {
+          "fired": [
+            "T0002"
+          ],
+          "input": "arm_timeout",
+          "kind": "timer",
+          "output": [
+            "cancel arm_timer",
+            "assign armed=false",
+            "assign status_msg='standby'"
+          ],
+          "target": "C[Standby]|D[armed=false,retries=2]"
+        },
+        {
+          "fired": [
+            "T0003"
+          ],
+          "input": "cancel",
+          "kind": "external",
+          "output": [
+            "cancel arm_timer",
+            "assign armed=false",
+            "assign status_msg='standby'"
+          ],
+          "target": "C[Standby]|D[armed=false,retries=2]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Arming"
+      ],
+      "data": {
+        "armed": true,
+        "retries": 2
+      },
+      "history": {},
+      "state": "C[Arming]|D[armed=true,retries=2]",
+      "transitions": [
+        {
+          "fired": [
+            "T0001"
+          ],
+          "input": "arm_timeout",
+          "kind": "timer",
+          "output": [
+            "cancel arm_timer",
+            "assign status_msg='armed'"
+          ],
+          "target": "C[Armed]|D[armed=true,retries=2]"
+        },
+        {
+          "fired": [
+            "T0003"
+          ],
+          "input": "cancel",
+          "kind": "external",
+          "output": [
+            "cancel arm_timer",
+            "assign armed=false",
+            "assign status_msg='standby'"
+          ],
+          "target": "C[Standby]|D[armed=false,retries=2]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Standby"
+      ],
+      "data": {
+        "armed": false,
+        "retries": 0
+      },
+      "history": {},
+      "state": "C[Standby]|D[armed=false,retries=0]",
+      "transitions": [
+        {
+          "fired": [
+            "T0000"
+          ],
+          "input": "arm",
+          "kind": "external",
+          "output": [
+            "schedule arm_timeout",
+            "assign retries=retries + 1"
+          ],
+          "target": "C[Arming]|D[armed=false,retries=1]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Standby"
+      ],
+      "data": {
+        "armed": false,
+        "retries": 1
+      },
+      "history": {},
+      "state": "C[Standby]|D[armed=false,retries=1]",
+      "transitions": [
+        {
+          "fired": [
+            "T0000"
+          ],
+          "input": "arm",
+          "kind": "external",
+          "output": [
+            "schedule arm_timeout",
+            "assign retries=retries + 1"
+          ],
+          "target": "C[Arming]|D[armed=false,retries=2]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Standby"
+      ],
+      "data": {
+        "armed": false,
+        "retries": 2
+      },
+      "history": {},
+      "state": "C[Standby]|D[armed=false,retries=2]",
+      "transitions": [
+        {
+          "fired": [
+            "T0000"
+          ],
+          "input": "arm",
+          "kind": "external",
+          "output": [
+            "schedule arm_timeout",
+            "assign armed=true"
+          ],
+          "target": "C[Arming]|D[armed=true,retries=2]"
+        }
+      ]
+    }
+  ]
+}

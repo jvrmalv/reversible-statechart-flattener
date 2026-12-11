@@ -1,0 +1,27 @@
+defmodule ReversibleStatechartCompiler.MixProject do
+  use Mix.Project
+
+  def project do
+    [
+      app: :reversible_statechart_compiler,
+      version: "0.1.0",
+      elixir: "~> 1.18",
+      start_permanent: Mix.env() == :prod,
+      deps: deps()
+    ]
+  end
+
+  def application do
+    [
+      extra_applications: [:logger]
+    ]
+  end
+
+  defp deps do
+    [
+      {:statifier, "~> 1.9"},
+      {:jason, "~> 1.4"},
+      {:xml_builder, "~> 2.1"}
+    ]
+  end
+end

@@ -1,0 +1,1157 @@
+{
+  "alphabet": [
+    "back_internal",
+    "enter_default",
+    "leave_mode",
+    "next",
+    "restore_mode",
+    "resume_session",
+    "suspend"
+  ],
+  "format": "rct-fsm-v1",
+  "initial": "C[Session/R1/ModeA/Clock,Session/R2/R2_On]",
+  "schema": {
+    "datamodel": [],
+    "document": {
+      "datamodel_lang": "ecmascript",
+      "initial_attr": "Session",
+      "initial_resolved": [
+        "Session"
+      ],
+      "name": "08_history_edge_cases",
+      "root_children": [
+        "Session",
+        "Suspended"
+      ],
+      "root_script": null,
+      "version": "1.0",
+      "xmlns": "http://www.w3.org/2005/07/scxml"
+    },
+    "domains": {
+      "clock_advance_vars": [],
+      "display_vars": [],
+      "event_data_domain": [],
+      "guard_vars": [],
+      "mutable_guard_vars": [],
+      "open_assign_vars": {},
+      "variable_domains": {},
+      "witness_vars": []
+    },
+    "hierarchy": [
+      {
+        "anonymous": false,
+        "child_order": [
+          "state",
+          "state"
+        ],
+        "children": [
+          "Session/R1",
+          "Session/R2"
+        ],
+        "doc_order": 0,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "parallel",
+        "local_id": "Session",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": null,
+        "qpath": "Session",
+        "transition_ids": []
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "state",
+          "state",
+          "transition"
+        ],
+        "children": [
+          "Session/R1/ModeA",
+          "Session/R1/ModeB"
+        ],
+        "doc_order": 1,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": {
+          "actions": [],
+          "raw_targets": [
+            "ModeA"
+          ],
+          "resolved_targets": [
+            "Session/R1/ModeA"
+          ],
+          "style": "attr",
+          "trans_type": null
+        },
+        "kind": "state",
+        "local_id": "R1",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Session",
+        "qpath": "Session/R1",
+        "transition_ids": [
+          "T0007"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "history",
+          "state",
+          "state",
+          "state",
+          "transition"
+        ],
+        "children": [
+          "Session/R1/ModeA/H_modeA",
+          "Session/R1/ModeA/Clock",
+          "Session/R1/ModeA/ClockAlarm",
+          "Session/R1/ModeA/Idle"
+        ],
+        "doc_order": 2,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": {
+          "actions": [],
+          "raw_targets": [
+            "Clock"
+          ],
+          "resolved_targets": [
+            "Session/R1/ModeA/Clock"
+          ],
+          "style": "attr",
+          "trans_type": null
+        },
+        "kind": "state",
+        "local_id": "ModeA",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Session/R1",
+        "qpath": "Session/R1/ModeA",
+        "transition_ids": [
+          "T0004"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 3,
+        "donedata_expr": null,
+        "history_type": "shallow",
+        "initial": null,
+        "kind": "history",
+        "local_id": "H_modeA",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Session/R1/ModeA",
+        "qpath": "Session/R1/ModeA/H_modeA",
+        "transition_ids": [
+          "T0000"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 5,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "Clock",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Session/R1/ModeA",
+        "qpath": "Session/R1/ModeA/Clock",
+        "transition_ids": [
+          "T0001"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 7,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "ClockAlarm",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Session/R1/ModeA",
+        "qpath": "Session/R1/ModeA/ClockAlarm",
+        "transition_ids": [
+          "T0002"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 9,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "Idle",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Session/R1/ModeA",
+        "qpath": "Session/R1/ModeA/Idle",
+        "transition_ids": [
+          "T0003"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition",
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 12,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "ModeB",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Session/R1",
+        "qpath": "Session/R1/ModeB",
+        "transition_ids": [
+          "T0005",
+          "T0006"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "state"
+        ],
+        "children": [
+          "Session/R2/R2_On"
+        ],
+        "doc_order": 16,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": {
+          "actions": [],
+          "raw_targets": [
+            "R2_On"
+          ],
+          "resolved_targets": [
+            "Session/R2/R2_On"
+          ],
+          "style": "attr",
+          "trans_type": null
+        },
+        "kind": "state",
+        "local_id": "R2",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Session",
+        "qpath": "Session/R2",
+        "transition_ids": []
+      },
+      {
+        "anonymous": false,
+        "child_order": [],
+        "children": [],
+        "doc_order": 17,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "R2_On",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Session/R2",
+        "qpath": "Session/R2/R2_On",
+        "transition_ids": []
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 18,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "Suspended",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": null,
+        "qpath": "Suspended",
+        "transition_ids": [
+          "T0008"
+        ]
+      }
+    ],
+    "histories": [
+      "Session/R1/ModeA/H_modeA"
+    ],
+    "options": {
+      "include_cycle_ticks": true,
+      "include_data_advance": true
+    },
+    "reachability_stats": {
+      "reachable_states": 18,
+      "total_source_transitions": 9,
+      "total_transitions": 48,
+      "unique_configs": 5,
+      "witnessed_source_transitions": 8
+    },
+    "schema_version": "1.0",
+    "transition_catalog": [
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 4,
+        "event": null,
+        "raw_targets": [
+          "Clock"
+        ],
+        "resolved_targets": [
+          "Session/R1/ModeA/Clock"
+        ],
+        "source_qpath": "Session/R1/ModeA/H_modeA",
+        "trans_id": "T0000",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 6,
+        "event": "next",
+        "raw_targets": [
+          "ClockAlarm"
+        ],
+        "resolved_targets": [
+          "Session/R1/ModeA/ClockAlarm"
+        ],
+        "source_qpath": "Session/R1/ModeA/Clock",
+        "trans_id": "T0001",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 8,
+        "event": "next",
+        "raw_targets": [
+          "Idle"
+        ],
+        "resolved_targets": [
+          "Session/R1/ModeA/Idle"
+        ],
+        "source_qpath": "Session/R1/ModeA/ClockAlarm",
+        "trans_id": "T0002",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 10,
+        "event": "back_internal",
+        "raw_targets": [
+          "H_modeA"
+        ],
+        "resolved_targets": [
+          "Session/R1/ModeA/H_modeA"
+        ],
+        "source_qpath": "Session/R1/ModeA/Idle",
+        "trans_id": "T0003",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 11,
+        "event": "leave_mode",
+        "raw_targets": [
+          "ModeB"
+        ],
+        "resolved_targets": [
+          "Session/R1/ModeB"
+        ],
+        "source_qpath": "Session/R1/ModeA",
+        "trans_id": "T0004",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 13,
+        "event": "restore_mode",
+        "raw_targets": [
+          "H_modeA"
+        ],
+        "resolved_targets": [
+          "Session/R1/ModeA/H_modeA"
+        ],
+        "source_qpath": "Session/R1/ModeB",
+        "trans_id": "T0005",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 1,
+        "cond": null,
+        "doc_order": 14,
+        "event": "enter_default",
+        "raw_targets": [
+          "ModeA"
+        ],
+        "resolved_targets": [
+          "Session/R1/ModeA"
+        ],
+        "source_qpath": "Session/R1/ModeB",
+        "trans_id": "T0006",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 15,
+        "event": "suspend",
+        "raw_targets": [
+          "Suspended"
+        ],
+        "resolved_targets": [
+          "Suspended"
+        ],
+        "source_qpath": "Session/R1",
+        "trans_id": "T0007",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 19,
+        "event": "resume_session",
+        "raw_targets": [
+          "Session"
+        ],
+        "resolved_targets": [
+          "Session"
+        ],
+        "source_qpath": "Suspended",
+        "trans_id": "T0008",
+        "trans_type": null
+      }
+    ]
+  },
+  "states": [
+    {
+      "config": [
+        "Session/R1/ModeA/Clock",
+        "Session/R2/R2_On"
+      ],
+      "data": {},
+      "history": {},
+      "state": "C[Session/R1/ModeA/Clock,Session/R2/R2_On]",
+      "transitions": [
+        {
+          "fired": [
+            "T0001"
+          ],
+          "input": "next",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeA/ClockAlarm,Session/R2/R2_On]"
+        },
+        {
+          "fired": [
+            "T0004"
+          ],
+          "input": "leave_mode",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeB,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Clock]"
+        },
+        {
+          "fired": [
+            "T0007"
+          ],
+          "input": "suspend",
+          "kind": "external",
+          "output": [],
+          "target": "C[Suspended]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Clock]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Session/R1/ModeA/Clock",
+        "Session/R2/R2_On"
+      ],
+      "data": {},
+      "history": {
+        "Session/R1/ModeA/H_modeA": [
+          "Session/R1/ModeA/ClockAlarm"
+        ]
+      },
+      "state": "C[Session/R1/ModeA/Clock,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/ClockAlarm]",
+      "transitions": [
+        {
+          "fired": [
+            "T0001"
+          ],
+          "input": "next",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeA/ClockAlarm,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/ClockAlarm]"
+        },
+        {
+          "fired": [
+            "T0004"
+          ],
+          "input": "leave_mode",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeB,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Clock]"
+        },
+        {
+          "fired": [
+            "T0007"
+          ],
+          "input": "suspend",
+          "kind": "external",
+          "output": [],
+          "target": "C[Suspended]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Clock]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Session/R1/ModeA/Clock",
+        "Session/R2/R2_On"
+      ],
+      "data": {},
+      "history": {
+        "Session/R1/ModeA/H_modeA": [
+          "Session/R1/ModeA/Clock"
+        ]
+      },
+      "state": "C[Session/R1/ModeA/Clock,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Clock]",
+      "transitions": [
+        {
+          "fired": [
+            "T0001"
+          ],
+          "input": "next",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeA/ClockAlarm,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Clock]"
+        },
+        {
+          "fired": [
+            "T0004"
+          ],
+          "input": "leave_mode",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeB,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Clock]"
+        },
+        {
+          "fired": [
+            "T0007"
+          ],
+          "input": "suspend",
+          "kind": "external",
+          "output": [],
+          "target": "C[Suspended]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Clock]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Session/R1/ModeA/Clock",
+        "Session/R2/R2_On"
+      ],
+      "data": {},
+      "history": {
+        "Session/R1/ModeA/H_modeA": [
+          "Session/R1/ModeA/Idle"
+        ]
+      },
+      "state": "C[Session/R1/ModeA/Clock,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Idle]",
+      "transitions": [
+        {
+          "fired": [
+            "T0001"
+          ],
+          "input": "next",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeA/ClockAlarm,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Idle]"
+        },
+        {
+          "fired": [
+            "T0004"
+          ],
+          "input": "leave_mode",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeB,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Clock]"
+        },
+        {
+          "fired": [
+            "T0007"
+          ],
+          "input": "suspend",
+          "kind": "external",
+          "output": [],
+          "target": "C[Suspended]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Clock]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Session/R1/ModeA/ClockAlarm",
+        "Session/R2/R2_On"
+      ],
+      "data": {},
+      "history": {},
+      "state": "C[Session/R1/ModeA/ClockAlarm,Session/R2/R2_On]",
+      "transitions": [
+        {
+          "fired": [
+            "T0002"
+          ],
+          "input": "next",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeA/Idle,Session/R2/R2_On]"
+        },
+        {
+          "fired": [
+            "T0004"
+          ],
+          "input": "leave_mode",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeB,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/ClockAlarm]"
+        },
+        {
+          "fired": [
+            "T0007"
+          ],
+          "input": "suspend",
+          "kind": "external",
+          "output": [],
+          "target": "C[Suspended]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/ClockAlarm]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Session/R1/ModeA/ClockAlarm",
+        "Session/R2/R2_On"
+      ],
+      "data": {},
+      "history": {
+        "Session/R1/ModeA/H_modeA": [
+          "Session/R1/ModeA/ClockAlarm"
+        ]
+      },
+      "state": "C[Session/R1/ModeA/ClockAlarm,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/ClockAlarm]",
+      "transitions": [
+        {
+          "fired": [
+            "T0002"
+          ],
+          "input": "next",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeA/Idle,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/ClockAlarm]"
+        },
+        {
+          "fired": [
+            "T0004"
+          ],
+          "input": "leave_mode",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeB,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/ClockAlarm]"
+        },
+        {
+          "fired": [
+            "T0007"
+          ],
+          "input": "suspend",
+          "kind": "external",
+          "output": [],
+          "target": "C[Suspended]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/ClockAlarm]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Session/R1/ModeA/ClockAlarm",
+        "Session/R2/R2_On"
+      ],
+      "data": {},
+      "history": {
+        "Session/R1/ModeA/H_modeA": [
+          "Session/R1/ModeA/Clock"
+        ]
+      },
+      "state": "C[Session/R1/ModeA/ClockAlarm,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Clock]",
+      "transitions": [
+        {
+          "fired": [
+            "T0002"
+          ],
+          "input": "next",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeA/Idle,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Clock]"
+        },
+        {
+          "fired": [
+            "T0004"
+          ],
+          "input": "leave_mode",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeB,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/ClockAlarm]"
+        },
+        {
+          "fired": [
+            "T0007"
+          ],
+          "input": "suspend",
+          "kind": "external",
+          "output": [],
+          "target": "C[Suspended]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/ClockAlarm]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Session/R1/ModeA/ClockAlarm",
+        "Session/R2/R2_On"
+      ],
+      "data": {},
+      "history": {
+        "Session/R1/ModeA/H_modeA": [
+          "Session/R1/ModeA/Idle"
+        ]
+      },
+      "state": "C[Session/R1/ModeA/ClockAlarm,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Idle]",
+      "transitions": [
+        {
+          "fired": [
+            "T0002"
+          ],
+          "input": "next",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeA/Idle,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Idle]"
+        },
+        {
+          "fired": [
+            "T0004"
+          ],
+          "input": "leave_mode",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeB,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/ClockAlarm]"
+        },
+        {
+          "fired": [
+            "T0007"
+          ],
+          "input": "suspend",
+          "kind": "external",
+          "output": [],
+          "target": "C[Suspended]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/ClockAlarm]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Session/R1/ModeA/Idle",
+        "Session/R2/R2_On"
+      ],
+      "data": {},
+      "history": {},
+      "state": "C[Session/R1/ModeA/Idle,Session/R2/R2_On]",
+      "transitions": [
+        {
+          "fired": [
+            "T0003"
+          ],
+          "input": "back_internal",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeA/Clock,Session/R2/R2_On]"
+        },
+        {
+          "fired": [
+            "T0004"
+          ],
+          "input": "leave_mode",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeB,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Idle]"
+        },
+        {
+          "fired": [
+            "T0007"
+          ],
+          "input": "suspend",
+          "kind": "external",
+          "output": [],
+          "target": "C[Suspended]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Idle]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Session/R1/ModeA/Idle",
+        "Session/R2/R2_On"
+      ],
+      "data": {},
+      "history": {
+        "Session/R1/ModeA/H_modeA": [
+          "Session/R1/ModeA/ClockAlarm"
+        ]
+      },
+      "state": "C[Session/R1/ModeA/Idle,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/ClockAlarm]",
+      "transitions": [
+        {
+          "fired": [
+            "T0003"
+          ],
+          "input": "back_internal",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeA/ClockAlarm,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/ClockAlarm]"
+        },
+        {
+          "fired": [
+            "T0004"
+          ],
+          "input": "leave_mode",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeB,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Idle]"
+        },
+        {
+          "fired": [
+            "T0007"
+          ],
+          "input": "suspend",
+          "kind": "external",
+          "output": [],
+          "target": "C[Suspended]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Idle]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Session/R1/ModeA/Idle",
+        "Session/R2/R2_On"
+      ],
+      "data": {},
+      "history": {
+        "Session/R1/ModeA/H_modeA": [
+          "Session/R1/ModeA/Clock"
+        ]
+      },
+      "state": "C[Session/R1/ModeA/Idle,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Clock]",
+      "transitions": [
+        {
+          "fired": [
+            "T0003"
+          ],
+          "input": "back_internal",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeA/Clock,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Clock]"
+        },
+        {
+          "fired": [
+            "T0004"
+          ],
+          "input": "leave_mode",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeB,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Idle]"
+        },
+        {
+          "fired": [
+            "T0007"
+          ],
+          "input": "suspend",
+          "kind": "external",
+          "output": [],
+          "target": "C[Suspended]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Idle]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Session/R1/ModeA/Idle",
+        "Session/R2/R2_On"
+      ],
+      "data": {},
+      "history": {
+        "Session/R1/ModeA/H_modeA": [
+          "Session/R1/ModeA/Idle"
+        ]
+      },
+      "state": "C[Session/R1/ModeA/Idle,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Idle]",
+      "transitions": [
+        {
+          "fired": [
+            "T0003"
+          ],
+          "input": "back_internal",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeA/Idle,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Idle]"
+        },
+        {
+          "fired": [
+            "T0004"
+          ],
+          "input": "leave_mode",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeB,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Idle]"
+        },
+        {
+          "fired": [
+            "T0007"
+          ],
+          "input": "suspend",
+          "kind": "external",
+          "output": [],
+          "target": "C[Suspended]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Idle]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Session/R1/ModeB",
+        "Session/R2/R2_On"
+      ],
+      "data": {},
+      "history": {
+        "Session/R1/ModeA/H_modeA": [
+          "Session/R1/ModeA/ClockAlarm"
+        ]
+      },
+      "state": "C[Session/R1/ModeB,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/ClockAlarm]",
+      "transitions": [
+        {
+          "fired": [
+            "T0005"
+          ],
+          "input": "restore_mode",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeA/ClockAlarm,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/ClockAlarm]"
+        },
+        {
+          "fired": [
+            "T0006"
+          ],
+          "input": "enter_default",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeA/Clock,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/ClockAlarm]"
+        },
+        {
+          "fired": [
+            "T0007"
+          ],
+          "input": "suspend",
+          "kind": "external",
+          "output": [],
+          "target": "C[Suspended]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/ClockAlarm]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Session/R1/ModeB",
+        "Session/R2/R2_On"
+      ],
+      "data": {},
+      "history": {
+        "Session/R1/ModeA/H_modeA": [
+          "Session/R1/ModeA/Clock"
+        ]
+      },
+      "state": "C[Session/R1/ModeB,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Clock]",
+      "transitions": [
+        {
+          "fired": [
+            "T0005"
+          ],
+          "input": "restore_mode",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeA/Clock,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Clock]"
+        },
+        {
+          "fired": [
+            "T0006"
+          ],
+          "input": "enter_default",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeA/Clock,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Clock]"
+        },
+        {
+          "fired": [
+            "T0007"
+          ],
+          "input": "suspend",
+          "kind": "external",
+          "output": [],
+          "target": "C[Suspended]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Clock]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Session/R1/ModeB",
+        "Session/R2/R2_On"
+      ],
+      "data": {},
+      "history": {
+        "Session/R1/ModeA/H_modeA": [
+          "Session/R1/ModeA/Idle"
+        ]
+      },
+      "state": "C[Session/R1/ModeB,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Idle]",
+      "transitions": [
+        {
+          "fired": [
+            "T0005"
+          ],
+          "input": "restore_mode",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeA/Idle,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Idle]"
+        },
+        {
+          "fired": [
+            "T0006"
+          ],
+          "input": "enter_default",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeA/Clock,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Idle]"
+        },
+        {
+          "fired": [
+            "T0007"
+          ],
+          "input": "suspend",
+          "kind": "external",
+          "output": [],
+          "target": "C[Suspended]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Idle]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Suspended"
+      ],
+      "data": {},
+      "history": {
+        "Session/R1/ModeA/H_modeA": [
+          "Session/R1/ModeA/ClockAlarm"
+        ]
+      },
+      "state": "C[Suspended]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/ClockAlarm]",
+      "transitions": [
+        {
+          "fired": [
+            "T0008"
+          ],
+          "input": "resume_session",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeA/Clock,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/ClockAlarm]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Suspended"
+      ],
+      "data": {},
+      "history": {
+        "Session/R1/ModeA/H_modeA": [
+          "Session/R1/ModeA/Clock"
+        ]
+      },
+      "state": "C[Suspended]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Clock]",
+      "transitions": [
+        {
+          "fired": [
+            "T0008"
+          ],
+          "input": "resume_session",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeA/Clock,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Clock]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Suspended"
+      ],
+      "data": {},
+      "history": {
+        "Session/R1/ModeA/H_modeA": [
+          "Session/R1/ModeA/Idle"
+        ]
+      },
+      "state": "C[Suspended]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Idle]",
+      "transitions": [
+        {
+          "fired": [
+            "T0008"
+          ],
+          "input": "resume_session",
+          "kind": "external",
+          "output": [],
+          "target": "C[Session/R1/ModeA/Clock,Session/R2/R2_On]|H[Session/R1/ModeA/H_modeA=Session/R1/ModeA/Idle]"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,572 @@
+{
+  "alphabet": [
+    "edit",
+    "pause",
+    "resume_deep",
+    "resume_shallow",
+    "save",
+    "type"
+  ],
+  "format": "rct-fsm-v1",
+  "initial": "C[Work/Idle]",
+  "schema": {
+    "datamodel": [],
+    "document": {
+      "datamodel_lang": "ecmascript",
+      "initial_attr": "Work",
+      "initial_resolved": [
+        "Work"
+      ],
+      "name": "03_shallow_deep_history",
+      "root_children": [
+        "Work",
+        "Paused"
+      ],
+      "root_script": null,
+      "version": "1.0",
+      "xmlns": "http://www.w3.org/2005/07/scxml"
+    },
+    "domains": {
+      "clock_advance_vars": [],
+      "display_vars": [],
+      "event_data_domain": [],
+      "guard_vars": [],
+      "mutable_guard_vars": [],
+      "open_assign_vars": {},
+      "variable_domains": {},
+      "witness_vars": []
+    },
+    "hierarchy": [
+      {
+        "anonymous": false,
+        "child_order": [
+          "history",
+          "history",
+          "state",
+          "state",
+          "transition"
+        ],
+        "children": [
+          "Work/H_shallow",
+          "Work/H_deep",
+          "Work/Idle",
+          "Work/Editor"
+        ],
+        "doc_order": 0,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": {
+          "actions": [],
+          "raw_targets": [
+            "Idle"
+          ],
+          "resolved_targets": [
+            "Work/Idle"
+          ],
+          "style": "attr",
+          "trans_type": null
+        },
+        "kind": "state",
+        "local_id": "Work",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": null,
+        "qpath": "Work",
+        "transition_ids": [
+          "T0005"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 1,
+        "donedata_expr": null,
+        "history_type": "shallow",
+        "initial": null,
+        "kind": "history",
+        "local_id": "H_shallow",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Work",
+        "qpath": "Work/H_shallow",
+        "transition_ids": [
+          "T0000"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 3,
+        "donedata_expr": null,
+        "history_type": "deep",
+        "initial": null,
+        "kind": "history",
+        "local_id": "H_deep",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Work",
+        "qpath": "Work/H_deep",
+        "transition_ids": [
+          "T0001"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 5,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "Idle",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Work",
+        "qpath": "Work/Idle",
+        "transition_ids": [
+          "T0002"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "state",
+          "state"
+        ],
+        "children": [
+          "Work/Editor/View",
+          "Work/Editor/Typing"
+        ],
+        "doc_order": 7,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": {
+          "actions": [],
+          "raw_targets": [
+            "View"
+          ],
+          "resolved_targets": [
+            "Work/Editor/View"
+          ],
+          "style": "attr",
+          "trans_type": null
+        },
+        "kind": "state",
+        "local_id": "Editor",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Work",
+        "qpath": "Work/Editor",
+        "transition_ids": []
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 8,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "View",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Work/Editor",
+        "qpath": "Work/Editor/View",
+        "transition_ids": [
+          "T0003"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 10,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "Typing",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Work/Editor",
+        "qpath": "Work/Editor/Typing",
+        "transition_ids": [
+          "T0004"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition",
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 13,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "Paused",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": null,
+        "qpath": "Paused",
+        "transition_ids": [
+          "T0006",
+          "T0007"
+        ]
+      }
+    ],
+    "histories": [
+      "Work/H_shallow",
+      "Work/H_deep"
+    ],
+    "options": {
+      "include_cycle_ticks": true,
+      "include_data_advance": true
+    },
+    "reachability_stats": {
+      "reachable_states": 6,
+      "total_source_transitions": 8,
+      "total_transitions": 12,
+      "unique_configs": 4,
+      "witnessed_source_transitions": 6
+    },
+    "schema_version": "1.0",
+    "transition_catalog": [
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 2,
+        "event": null,
+        "raw_targets": [
+          "Idle"
+        ],
+        "resolved_targets": [
+          "Work/Idle"
+        ],
+        "source_qpath": "Work/H_shallow",
+        "trans_id": "T0000",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 4,
+        "event": null,
+        "raw_targets": [
+          "Idle"
+        ],
+        "resolved_targets": [
+          "Work/Idle"
+        ],
+        "source_qpath": "Work/H_deep",
+        "trans_id": "T0001",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 6,
+        "event": "edit",
+        "raw_targets": [
+          "Editor"
+        ],
+        "resolved_targets": [
+          "Work/Editor"
+        ],
+        "source_qpath": "Work/Idle",
+        "trans_id": "T0002",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 9,
+        "event": "type",
+        "raw_targets": [
+          "Typing"
+        ],
+        "resolved_targets": [
+          "Work/Editor/Typing"
+        ],
+        "source_qpath": "Work/Editor/View",
+        "trans_id": "T0003",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 11,
+        "event": "save",
+        "raw_targets": [
+          "View"
+        ],
+        "resolved_targets": [
+          "Work/Editor/View"
+        ],
+        "source_qpath": "Work/Editor/Typing",
+        "trans_id": "T0004",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 12,
+        "event": "pause",
+        "raw_targets": [
+          "Paused"
+        ],
+        "resolved_targets": [
+          "Paused"
+        ],
+        "source_qpath": "Work",
+        "trans_id": "T0005",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 14,
+        "event": "resume_shallow",
+        "raw_targets": [
+          "H_shallow"
+        ],
+        "resolved_targets": [
+          "Work/H_shallow"
+        ],
+        "source_qpath": "Paused",
+        "trans_id": "T0006",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 1,
+        "cond": null,
+        "doc_order": 15,
+        "event": "resume_deep",
+        "raw_targets": [
+          "H_deep"
+        ],
+        "resolved_targets": [
+          "Work/H_deep"
+        ],
+        "source_qpath": "Paused",
+        "trans_id": "T0007",
+        "trans_type": null
+      }
+    ]
+  },
+  "states": [
+    {
+      "config": [
+        "Paused"
+      ],
+      "data": {},
+      "history": {
+        "Work/H_deep": [
+          "Work/Editor/Typing"
+        ],
+        "Work/H_shallow": [
+          "Work/Editor"
+        ]
+      },
+      "state": "C[Paused]|H[Work/H_deep=Work/Editor/Typing,Work/H_shallow=Work/Editor]",
+      "transitions": [
+        {
+          "fired": [
+            "T0006"
+          ],
+          "input": "resume_shallow",
+          "kind": "external",
+          "output": [],
+          "target": "C[Work/Editor/View]"
+        },
+        {
+          "fired": [
+            "T0007"
+          ],
+          "input": "resume_deep",
+          "kind": "external",
+          "output": [],
+          "target": "C[Work/Editor/Typing]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Paused"
+      ],
+      "data": {},
+      "history": {
+        "Work/H_deep": [
+          "Work/Editor/View"
+        ],
+        "Work/H_shallow": [
+          "Work/Editor"
+        ]
+      },
+      "state": "C[Paused]|H[Work/H_deep=Work/Editor/View,Work/H_shallow=Work/Editor]",
+      "transitions": [
+        {
+          "fired": [
+            "T0006"
+          ],
+          "input": "resume_shallow",
+          "kind": "external",
+          "output": [],
+          "target": "C[Work/Editor/View]"
+        },
+        {
+          "fired": [
+            "T0007"
+          ],
+          "input": "resume_deep",
+          "kind": "external",
+          "output": [],
+          "target": "C[Work/Editor/View]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Paused"
+      ],
+      "data": {},
+      "history": {
+        "Work/H_deep": [
+          "Work/Idle"
+        ],
+        "Work/H_shallow": [
+          "Work/Idle"
+        ]
+      },
+      "state": "C[Paused]|H[Work/H_deep=Work/Idle,Work/H_shallow=Work/Idle]",
+      "transitions": [
+        {
+          "fired": [
+            "T0006"
+          ],
+          "input": "resume_shallow",
+          "kind": "external",
+          "output": [],
+          "target": "C[Work/Idle]"
+        },
+        {
+          "fired": [
+            "T0007"
+          ],
+          "input": "resume_deep",
+          "kind": "external",
+          "output": [],
+          "target": "C[Work/Idle]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Work/Editor/Typing"
+      ],
+      "data": {},
+      "history": {},
+      "state": "C[Work/Editor/Typing]",
+      "transitions": [
+        {
+          "fired": [
+            "T0004"
+          ],
+          "input": "save",
+          "kind": "external",
+          "output": [],
+          "target": "C[Work/Editor/View]"
+        },
+        {
+          "fired": [
+            "T0005"
+          ],
+          "input": "pause",
+          "kind": "external",
+          "output": [],
+          "target": "C[Paused]|H[Work/H_deep=Work/Editor/Typing,Work/H_shallow=Work/Editor]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Work/Editor/View"
+      ],
+      "data": {},
+      "history": {},
+      "state": "C[Work/Editor/View]",
+      "transitions": [
+        {
+          "fired": [
+            "T0003"
+          ],
+          "input": "type",
+          "kind": "external",
+          "output": [],
+          "target": "C[Work/Editor/Typing]"
+        },
+        {
+          "fired": [
+            "T0005"
+          ],
+          "input": "pause",
+          "kind": "external",
+          "output": [],
+          "target": "C[Paused]|H[Work/H_deep=Work/Editor/View,Work/H_shallow=Work/Editor]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Work/Idle"
+      ],
+      "data": {},
+      "history": {},
+      "state": "C[Work/Idle]",
+      "transitions": [
+        {
+          "fired": [
+            "T0002"
+          ],
+          "input": "edit",
+          "kind": "external",
+          "output": [],
+          "target": "C[Work/Editor/View]"
+        },
+        {
+          "fired": [
+            "T0005"
+          ],
+          "input": "pause",
+          "kind": "external",
+          "output": [],
+          "target": "C[Paused]|H[Work/H_deep=Work/Idle,Work/H_shallow=Work/Idle]"
+        }
+      ]
+    }
+  ]
+}

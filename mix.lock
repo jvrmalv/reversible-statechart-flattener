@@ -1,0 +1,7 @@
+%{
+  "jason": {:hex, :jason, "1.4.5", "2e3a008590b0b8d7388c20293e9dcc9cf3e5d642fd2a114e4cbbb52e595d940a", [:mix], [{:decimal, "~> 1.0 or ~> 2.0 or ~> 3.0", [hex: :decimal, repo: "hexpm", optional: true]}], "hexpm", "b0c823996102bcd0239b3c2444eb00409b72f6a140c1950bc8b457d836b30684"},
+  "predicator": {:hex, :predicator, "3.8.0", "16bde564372fc2ca9f4db555c1409685d87e2d2e263521ea66884e593dd153ab", [:mix], [{:jason, "~> 1.4", [hex: :jason, repo: "hexpm", optional: false]}], "hexpm", "3f1fd1497587227adc7ab813d2b03b71a67a023a865cf69b43a0fdfeb9c2359b"},
+  "saxy": {:hex, :saxy, "1.7.0", "61802f6e0e38ff4e6f29750018b95fe22f977bd989c446f9058c816684b23b87", [:mix], [], "hexpm", "a25acd81a6112828a3d190f568e9f716f6334eeba22ac3abc50bbb851fac91e2"},
+  "statifier": {:hex, :statifier, "1.9.0", "95e6739d5181e0982111a5a937e097838b6a5b67090ac3b917e0baf94c16e43b", [:mix], [{:jason, "~> 1.4", [hex: :jason, repo: "hexpm", optional: false]}, {:predicator, "~> 3.3", [hex: :predicator, repo: "hexpm", optional: false]}, {:saxy, "~> 1.6", [hex: :saxy, repo: "hexpm", optional: false]}], "hexpm", "57946152dc8bf5015c652b50437c266cc82ff96b86b3de4628cf0b9e6b0423f1"},
+  "xml_builder": {:hex, :xml_builder, "2.4.1", "6f3c00f3651a87a1ec97c9889889137f14fec38bd592e7a2a96f839166be9544", [:mix], [], "hexpm", "1b9a1146feb1e6c94e29d8acad0c8e7bf7d6df0ec68eb8c3501e47708da9eb00"},
+}

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" name="06_entry_exit_if_timers" initial="Standby">
+  <datamodel>
+    <data id="retries" expr="0"/>
+    <data id="armed" expr="false"/>
+    <data id="status_msg" expr="'idle'"/>
+  </datamodel>
+  <state id="Standby">
+    <onentry>
+      <assign location="armed" expr="false"/>
+      <assign location="status_msg" expr="'standby'"/>
+    </onentry>
+    <transition event="arm" target="Arming"/>
+  </state>
+  <state id="Arming">
+    <onentry>
+      <send event="arm_timeout" delay="2s" id="arm_timer"/>
+      <if cond="retries &lt; 2">
+        <assign location="retries" expr="retries + 1"/>
+        <else/>
+        <assign location="armed" expr="true"/>
+      </if>
+    </onentry>
+    <onexit>
+      <cancel sendid="arm_timer"/>
+    </onexit>
+    <transition event="arm_timeout" cond="armed" target="Armed"/>
+    <transition event="arm_timeout" cond="!armed" target="Standby"/>
+    <transition event="cancel" target="Standby"/>
+  </state>
+  <state id="Armed">
+    <onentry>
+      <assign location="status_msg" expr="'armed'"/>
+    </onentry>
+    <transition event="disarm" target="Standby">
+      <assign location="retries" expr="0"/>
+    </transition>
+  </state>
+</scxml>

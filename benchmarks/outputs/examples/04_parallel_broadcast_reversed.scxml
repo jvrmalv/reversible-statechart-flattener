@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" name="04_parallel_broadcast" initial="Active">
+  <datamodel>
+    <data id="ticks" expr="0"/>
+  </datamodel>
+  <parallel id="Active">
+    <state id="motor" initial="stopped">
+      <state id="stopped">
+        <transition event="go" target="running">
+          <send event="motor.started"/>
+        </transition>
+      </state>
+      <state id="running">
+        <transition event="tick" cond="ticks &lt; 2" target="running">
+          <assign location="ticks" expr="ticks + 1"/>
+        </transition>
+        <transition event="stop" target="stopped"/>
+      </state>
+    </state>
+    <state id="lamp" initial="dark">
+      <state id="dark">
+        <transition event="go" target="lit"/>
+      </state>
+      <state id="lit">
+        <transition event="stop" target="dark"/>
+      </state>
+    </state>
+    <state id="monitor" initial="watching">
+      <state id="watching">
+        <transition event="stop" cond="In(&apos;running&apos;) &amp;&amp; In(&apos;lit&apos;)" target="alert"/>
+      </state>
+      <state id="alert">
+        <transition event="ack" target="watching"/>
+      </state>
+    </state>
+  </parallel>
+</scxml>

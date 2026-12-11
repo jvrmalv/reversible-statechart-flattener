@@ -1,0 +1,864 @@
+{
+  "alphabet": [
+    "ack",
+    "go",
+    "stop",
+    "tick"
+  ],
+  "format": "rct-fsm-v1",
+  "initial": "C[Active/motor/stopped,Active/lamp/dark,Active/monitor/watching]|D[ticks=0]",
+  "schema": {
+    "datamodel": [
+      {
+        "expr": "0",
+        "id": "ticks"
+      }
+    ],
+    "document": {
+      "datamodel_lang": "ecmascript",
+      "initial_attr": "Active",
+      "initial_resolved": [
+        "Active"
+      ],
+      "name": "04_parallel_broadcast",
+      "root_children": [
+        "Active"
+      ],
+      "root_script": null,
+      "version": "1.0",
+      "xmlns": "http://www.w3.org/2005/07/scxml"
+    },
+    "domains": {
+      "clock_advance_vars": [],
+      "display_vars": [],
+      "event_data_domain": [],
+      "guard_vars": [
+        "ticks"
+      ],
+      "mutable_guard_vars": [
+        "ticks"
+      ],
+      "open_assign_vars": {},
+      "variable_domains": {
+        "ticks": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "witness_vars": []
+    },
+    "hierarchy": [
+      {
+        "anonymous": false,
+        "child_order": [
+          "state",
+          "state",
+          "state"
+        ],
+        "children": [
+          "Active/motor",
+          "Active/lamp",
+          "Active/monitor"
+        ],
+        "doc_order": 0,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "parallel",
+        "local_id": "Active",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": null,
+        "qpath": "Active",
+        "transition_ids": []
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "state",
+          "state"
+        ],
+        "children": [
+          "Active/motor/stopped",
+          "Active/motor/running"
+        ],
+        "doc_order": 1,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": {
+          "actions": [],
+          "raw_targets": [
+            "stopped"
+          ],
+          "resolved_targets": [
+            "Active/motor/stopped"
+          ],
+          "style": "attr",
+          "trans_type": null
+        },
+        "kind": "state",
+        "local_id": "motor",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Active",
+        "qpath": "Active/motor",
+        "transition_ids": []
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 2,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "stopped",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Active/motor",
+        "qpath": "Active/motor/stopped",
+        "transition_ids": [
+          "T0000"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition",
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 4,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "running",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Active/motor",
+        "qpath": "Active/motor/running",
+        "transition_ids": [
+          "T0001",
+          "T0002"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "state",
+          "state"
+        ],
+        "children": [
+          "Active/lamp/dark",
+          "Active/lamp/lit"
+        ],
+        "doc_order": 7,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": {
+          "actions": [],
+          "raw_targets": [
+            "dark"
+          ],
+          "resolved_targets": [
+            "Active/lamp/dark"
+          ],
+          "style": "attr",
+          "trans_type": null
+        },
+        "kind": "state",
+        "local_id": "lamp",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Active",
+        "qpath": "Active/lamp",
+        "transition_ids": []
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 8,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "dark",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Active/lamp",
+        "qpath": "Active/lamp/dark",
+        "transition_ids": [
+          "T0003"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 10,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "lit",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Active/lamp",
+        "qpath": "Active/lamp/lit",
+        "transition_ids": [
+          "T0004"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "state",
+          "state"
+        ],
+        "children": [
+          "Active/monitor/watching",
+          "Active/monitor/alert"
+        ],
+        "doc_order": 12,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": {
+          "actions": [],
+          "raw_targets": [
+            "watching"
+          ],
+          "resolved_targets": [
+            "Active/monitor/watching"
+          ],
+          "style": "attr",
+          "trans_type": null
+        },
+        "kind": "state",
+        "local_id": "monitor",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Active",
+        "qpath": "Active/monitor",
+        "transition_ids": []
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 13,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "watching",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Active/monitor",
+        "qpath": "Active/monitor/watching",
+        "transition_ids": [
+          "T0005"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 15,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "alert",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Active/monitor",
+        "qpath": "Active/monitor/alert",
+        "transition_ids": [
+          "T0006"
+        ]
+      }
+    ],
+    "histories": [],
+    "options": {
+      "include_cycle_ticks": true,
+      "include_data_advance": true
+    },
+    "reachability_stats": {
+      "reachable_states": 12,
+      "total_source_transitions": 7,
+      "total_transitions": 22,
+      "unique_configs": 4,
+      "witnessed_source_transitions": 7
+    },
+    "schema_version": "1.0",
+    "transition_catalog": [
+      {
+        "actions": [
+          {
+            "content_expr": null,
+            "content_text": null,
+            "delay": null,
+            "delayexpr": null,
+            "event": "motor.started",
+            "eventexpr": null,
+            "op": "send",
+            "sendid": null,
+            "target": null,
+            "type": null
+          }
+        ],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 3,
+        "event": "go",
+        "raw_targets": [
+          "running"
+        ],
+        "resolved_targets": [
+          "Active/motor/running"
+        ],
+        "source_qpath": "Active/motor/stopped",
+        "trans_id": "T0000",
+        "trans_type": null
+      },
+      {
+        "actions": [
+          {
+            "expr": "ticks + 1",
+            "location": "ticks",
+            "op": "assign"
+          }
+        ],
+        "child_index": 0,
+        "cond": "ticks < 2",
+        "doc_order": 5,
+        "event": "tick",
+        "raw_targets": [
+          "running"
+        ],
+        "resolved_targets": [
+          "Active/motor/running"
+        ],
+        "source_qpath": "Active/motor/running",
+        "trans_id": "T0001",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 1,
+        "cond": null,
+        "doc_order": 6,
+        "event": "stop",
+        "raw_targets": [
+          "stopped"
+        ],
+        "resolved_targets": [
+          "Active/motor/stopped"
+        ],
+        "source_qpath": "Active/motor/running",
+        "trans_id": "T0002",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 9,
+        "event": "go",
+        "raw_targets": [
+          "lit"
+        ],
+        "resolved_targets": [
+          "Active/lamp/lit"
+        ],
+        "source_qpath": "Active/lamp/dark",
+        "trans_id": "T0003",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 11,
+        "event": "stop",
+        "raw_targets": [
+          "dark"
+        ],
+        "resolved_targets": [
+          "Active/lamp/dark"
+        ],
+        "source_qpath": "Active/lamp/lit",
+        "trans_id": "T0004",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": "In('running') && In('lit')",
+        "doc_order": 14,
+        "event": "stop",
+        "raw_targets": [
+          "alert"
+        ],
+        "resolved_targets": [
+          "Active/monitor/alert"
+        ],
+        "source_qpath": "Active/monitor/watching",
+        "trans_id": "T0005",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 16,
+        "event": "ack",
+        "raw_targets": [
+          "watching"
+        ],
+        "resolved_targets": [
+          "Active/monitor/watching"
+        ],
+        "source_qpath": "Active/monitor/alert",
+        "trans_id": "T0006",
+        "trans_type": null
+      }
+    ]
+  },
+  "states": [
+    {
+      "config": [
+        "Active/motor/running",
+        "Active/lamp/lit",
+        "Active/monitor/alert"
+      ],
+      "data": {
+        "ticks": 0
+      },
+      "history": {},
+      "state": "C[Active/motor/running,Active/lamp/lit,Active/monitor/alert]|D[ticks=0]",
+      "transitions": [
+        {
+          "fired": [
+            "T0001"
+          ],
+          "input": "tick",
+          "kind": "external",
+          "output": [
+            "assign ticks=ticks + 1"
+          ],
+          "target": "C[Active/motor/running,Active/lamp/lit,Active/monitor/alert]|D[ticks=1]"
+        },
+        {
+          "fired": [
+            "T0002",
+            "T0004"
+          ],
+          "input": "stop",
+          "kind": "external",
+          "output": [],
+          "target": "C[Active/motor/stopped,Active/lamp/dark,Active/monitor/alert]|D[ticks=0]"
+        },
+        {
+          "fired": [
+            "T0006"
+          ],
+          "input": "ack",
+          "kind": "external",
+          "output": [],
+          "target": "C[Active/motor/running,Active/lamp/lit,Active/monitor/watching]|D[ticks=0]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Active/motor/running",
+        "Active/lamp/lit",
+        "Active/monitor/alert"
+      ],
+      "data": {
+        "ticks": 1
+      },
+      "history": {},
+      "state": "C[Active/motor/running,Active/lamp/lit,Active/monitor/alert]|D[ticks=1]",
+      "transitions": [
+        {
+          "fired": [
+            "T0001"
+          ],
+          "input": "tick",
+          "kind": "external",
+          "output": [
+            "assign ticks=ticks + 1"
+          ],
+          "target": "C[Active/motor/running,Active/lamp/lit,Active/monitor/alert]|D[ticks=2]"
+        },
+        {
+          "fired": [
+            "T0002",
+            "T0004"
+          ],
+          "input": "stop",
+          "kind": "external",
+          "output": [],
+          "target": "C[Active/motor/stopped,Active/lamp/dark,Active/monitor/alert]|D[ticks=1]"
+        },
+        {
+          "fired": [
+            "T0006"
+          ],
+          "input": "ack",
+          "kind": "external",
+          "output": [],
+          "target": "C[Active/motor/running,Active/lamp/lit,Active/monitor/watching]|D[ticks=1]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Active/motor/running",
+        "Active/lamp/lit",
+        "Active/monitor/alert"
+      ],
+      "data": {
+        "ticks": 2
+      },
+      "history": {},
+      "state": "C[Active/motor/running,Active/lamp/lit,Active/monitor/alert]|D[ticks=2]",
+      "transitions": [
+        {
+          "fired": [
+            "T0002",
+            "T0004"
+          ],
+          "input": "stop",
+          "kind": "external",
+          "output": [],
+          "target": "C[Active/motor/stopped,Active/lamp/dark,Active/monitor/alert]|D[ticks=2]"
+        },
+        {
+          "fired": [
+            "T0006"
+          ],
+          "input": "ack",
+          "kind": "external",
+          "output": [],
+          "target": "C[Active/motor/running,Active/lamp/lit,Active/monitor/watching]|D[ticks=2]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Active/motor/running",
+        "Active/lamp/lit",
+        "Active/monitor/watching"
+      ],
+      "data": {
+        "ticks": 0
+      },
+      "history": {},
+      "state": "C[Active/motor/running,Active/lamp/lit,Active/monitor/watching]|D[ticks=0]",
+      "transitions": [
+        {
+          "fired": [
+            "T0001"
+          ],
+          "input": "tick",
+          "kind": "external",
+          "output": [
+            "assign ticks=ticks + 1"
+          ],
+          "target": "C[Active/motor/running,Active/lamp/lit,Active/monitor/watching]|D[ticks=1]"
+        },
+        {
+          "fired": [
+            "T0002",
+            "T0004",
+            "T0005"
+          ],
+          "input": "stop",
+          "kind": "external",
+          "output": [],
+          "target": "C[Active/motor/stopped,Active/lamp/dark,Active/monitor/alert]|D[ticks=0]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Active/motor/running",
+        "Active/lamp/lit",
+        "Active/monitor/watching"
+      ],
+      "data": {
+        "ticks": 1
+      },
+      "history": {},
+      "state": "C[Active/motor/running,Active/lamp/lit,Active/monitor/watching]|D[ticks=1]",
+      "transitions": [
+        {
+          "fired": [
+            "T0001"
+          ],
+          "input": "tick",
+          "kind": "external",
+          "output": [
+            "assign ticks=ticks + 1"
+          ],
+          "target": "C[Active/motor/running,Active/lamp/lit,Active/monitor/watching]|D[ticks=2]"
+        },
+        {
+          "fired": [
+            "T0002",
+            "T0004",
+            "T0005"
+          ],
+          "input": "stop",
+          "kind": "external",
+          "output": [],
+          "target": "C[Active/motor/stopped,Active/lamp/dark,Active/monitor/alert]|D[ticks=1]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Active/motor/running",
+        "Active/lamp/lit",
+        "Active/monitor/watching"
+      ],
+      "data": {
+        "ticks": 2
+      },
+      "history": {},
+      "state": "C[Active/motor/running,Active/lamp/lit,Active/monitor/watching]|D[ticks=2]",
+      "transitions": [
+        {
+          "fired": [
+            "T0002",
+            "T0004",
+            "T0005"
+          ],
+          "input": "stop",
+          "kind": "external",
+          "output": [],
+          "target": "C[Active/motor/stopped,Active/lamp/dark,Active/monitor/alert]|D[ticks=2]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Active/motor/stopped",
+        "Active/lamp/dark",
+        "Active/monitor/alert"
+      ],
+      "data": {
+        "ticks": 0
+      },
+      "history": {},
+      "state": "C[Active/motor/stopped,Active/lamp/dark,Active/monitor/alert]|D[ticks=0]",
+      "transitions": [
+        {
+          "fired": [
+            "T0000",
+            "T0003"
+          ],
+          "input": "go",
+          "kind": "external",
+          "output": [
+            "send motor.started"
+          ],
+          "raised": [
+            "motor.started"
+          ],
+          "target": "C[Active/motor/running,Active/lamp/lit,Active/monitor/alert]|D[ticks=0]"
+        },
+        {
+          "fired": [
+            "T0006"
+          ],
+          "input": "ack",
+          "kind": "external",
+          "output": [],
+          "target": "C[Active/motor/stopped,Active/lamp/dark,Active/monitor/watching]|D[ticks=0]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Active/motor/stopped",
+        "Active/lamp/dark",
+        "Active/monitor/alert"
+      ],
+      "data": {
+        "ticks": 1
+      },
+      "history": {},
+      "state": "C[Active/motor/stopped,Active/lamp/dark,Active/monitor/alert]|D[ticks=1]",
+      "transitions": [
+        {
+          "fired": [
+            "T0000",
+            "T0003"
+          ],
+          "input": "go",
+          "kind": "external",
+          "output": [
+            "send motor.started"
+          ],
+          "raised": [
+            "motor.started"
+          ],
+          "target": "C[Active/motor/running,Active/lamp/lit,Active/monitor/alert]|D[ticks=1]"
+        },
+        {
+          "fired": [
+            "T0006"
+          ],
+          "input": "ack",
+          "kind": "external",
+          "output": [],
+          "target": "C[Active/motor/stopped,Active/lamp/dark,Active/monitor/watching]|D[ticks=1]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Active/motor/stopped",
+        "Active/lamp/dark",
+        "Active/monitor/alert"
+      ],
+      "data": {
+        "ticks": 2
+      },
+      "history": {},
+      "state": "C[Active/motor/stopped,Active/lamp/dark,Active/monitor/alert]|D[ticks=2]",
+      "transitions": [
+        {
+          "fired": [
+            "T0000",
+            "T0003"
+          ],
+          "input": "go",
+          "kind": "external",
+          "output": [
+            "send motor.started"
+          ],
+          "raised": [
+            "motor.started"
+          ],
+          "target": "C[Active/motor/running,Active/lamp/lit,Active/monitor/alert]|D[ticks=2]"
+        },
+        {
+          "fired": [
+            "T0006"
+          ],
+          "input": "ack",
+          "kind": "external",
+          "output": [],
+          "target": "C[Active/motor/stopped,Active/lamp/dark,Active/monitor/watching]|D[ticks=2]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Active/motor/stopped",
+        "Active/lamp/dark",
+        "Active/monitor/watching"
+      ],
+      "data": {
+        "ticks": 0
+      },
+      "history": {},
+      "state": "C[Active/motor/stopped,Active/lamp/dark,Active/monitor/watching]|D[ticks=0]",
+      "transitions": [
+        {
+          "fired": [
+            "T0000",
+            "T0003"
+          ],
+          "input": "go",
+          "kind": "external",
+          "output": [
+            "send motor.started"
+          ],
+          "raised": [
+            "motor.started"
+          ],
+          "target": "C[Active/motor/running,Active/lamp/lit,Active/monitor/watching]|D[ticks=0]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Active/motor/stopped",
+        "Active/lamp/dark",
+        "Active/monitor/watching"
+      ],
+      "data": {
+        "ticks": 1
+      },
+      "history": {},
+      "state": "C[Active/motor/stopped,Active/lamp/dark,Active/monitor/watching]|D[ticks=1]",
+      "transitions": [
+        {
+          "fired": [
+            "T0000",
+            "T0003"
+          ],
+          "input": "go",
+          "kind": "external",
+          "output": [
+            "send motor.started"
+          ],
+          "raised": [
+            "motor.started"
+          ],
+          "target": "C[Active/motor/running,Active/lamp/lit,Active/monitor/watching]|D[ticks=1]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Active/motor/stopped",
+        "Active/lamp/dark",
+        "Active/monitor/watching"
+      ],
+      "data": {
+        "ticks": 2
+      },
+      "history": {},
+      "state": "C[Active/motor/stopped,Active/lamp/dark,Active/monitor/watching]|D[ticks=2]",
+      "transitions": [
+        {
+          "fired": [
+            "T0000",
+            "T0003"
+          ],
+          "input": "go",
+          "kind": "external",
+          "output": [
+            "send motor.started"
+          ],
+          "raised": [
+            "motor.started"
+          ],
+          "target": "C[Active/motor/running,Active/lamp/lit,Active/monitor/watching]|D[ticks=2]"
+        }
+      ]
+    }
+  ]
+}

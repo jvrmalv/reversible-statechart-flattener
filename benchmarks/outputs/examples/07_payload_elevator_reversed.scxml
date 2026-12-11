@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" name="07_payload_elevator" initial="Idle">
+  <datamodel>
+    <data id="currentFloor" expr="0"/>
+    <data id="destination" expr="0"/>
+  </datamodel>
+  <state id="Idle">
+    <transition event="call" cond="_event.data &gt; currentFloor &amp;&amp; _event.data &lt;= 3" target="MovingUp">
+      <assign location="destination" expr="_event.data"/>
+    </transition>
+    <transition event="call" cond="_event.data &lt; currentFloor &amp;&amp; _event.data &gt;= 0" target="MovingDown">
+      <assign location="destination" expr="_event.data"/>
+    </transition>
+  </state>
+  <state id="Moving">
+    <state id="MovingUp">
+      <onentry>
+        <assign location="currentFloor" expr="currentFloor + 1"/>
+      </onentry>
+      <transition cond="currentFloor &lt; destination" target="MovingUp"/>
+    </state>
+    <state id="MovingDown">
+      <onentry>
+        <assign location="currentFloor" expr="currentFloor - 1"/>
+      </onentry>
+      <transition cond="currentFloor > destination" target="MovingDown"/>
+    </state>
+    <transition cond="currentFloor == destination" target="Idle"/>
+  </state>
+</scxml>

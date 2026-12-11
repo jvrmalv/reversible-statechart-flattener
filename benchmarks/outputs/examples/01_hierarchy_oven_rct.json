@@ -1,0 +1,385 @@
+{
+  "alphabet": [
+    "cancel",
+    "done",
+    "power",
+    "start",
+    "temp_ok"
+  ],
+  "format": "rct-fsm-v1",
+  "initial": "C[off]",
+  "schema": {
+    "datamodel": [],
+    "document": {
+      "datamodel_lang": "ecmascript",
+      "initial_attr": "off",
+      "initial_resolved": [
+        "off"
+      ],
+      "name": "01_hierarchy_oven",
+      "root_children": [
+        "off",
+        "on"
+      ],
+      "root_script": null,
+      "version": "1.0",
+      "xmlns": "http://www.w3.org/2005/07/scxml"
+    },
+    "domains": {
+      "clock_advance_vars": [],
+      "display_vars": [],
+      "event_data_domain": [],
+      "guard_vars": [],
+      "mutable_guard_vars": [],
+      "open_assign_vars": {},
+      "variable_domains": {},
+      "witness_vars": []
+    },
+    "hierarchy": [
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 0,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "off",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": null,
+        "qpath": "off",
+        "transition_ids": [
+          "T0000"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition",
+          "state",
+          "state",
+          "state"
+        ],
+        "children": [
+          "on/idle",
+          "on/preheating",
+          "on/baking"
+        ],
+        "doc_order": 2,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": {
+          "actions": [],
+          "raw_targets": [
+            "idle"
+          ],
+          "resolved_targets": [
+            "on/idle"
+          ],
+          "style": "attr",
+          "trans_type": null
+        },
+        "kind": "state",
+        "local_id": "on",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": null,
+        "qpath": "on",
+        "transition_ids": [
+          "T0001"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 4,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "idle",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "on",
+        "qpath": "on/idle",
+        "transition_ids": [
+          "T0002"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition",
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 6,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "preheating",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "on",
+        "qpath": "on/preheating",
+        "transition_ids": [
+          "T0003",
+          "T0004"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 9,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "baking",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "on",
+        "qpath": "on/baking",
+        "transition_ids": [
+          "T0005"
+        ]
+      }
+    ],
+    "histories": [],
+    "options": {
+      "include_cycle_ticks": true,
+      "include_data_advance": true
+    },
+    "reachability_stats": {
+      "reachable_states": 4,
+      "total_source_transitions": 6,
+      "total_transitions": 8,
+      "unique_configs": 4,
+      "witnessed_source_transitions": 6
+    },
+    "schema_version": "1.0",
+    "transition_catalog": [
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 1,
+        "event": "power",
+        "raw_targets": [
+          "on"
+        ],
+        "resolved_targets": [
+          "on"
+        ],
+        "source_qpath": "off",
+        "trans_id": "T0000",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 3,
+        "event": "power",
+        "raw_targets": [
+          "off"
+        ],
+        "resolved_targets": [
+          "off"
+        ],
+        "source_qpath": "on",
+        "trans_id": "T0001",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 5,
+        "event": "start",
+        "raw_targets": [
+          "preheating"
+        ],
+        "resolved_targets": [
+          "on/preheating"
+        ],
+        "source_qpath": "on/idle",
+        "trans_id": "T0002",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 7,
+        "event": "temp_ok",
+        "raw_targets": [
+          "baking"
+        ],
+        "resolved_targets": [
+          "on/baking"
+        ],
+        "source_qpath": "on/preheating",
+        "trans_id": "T0003",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 1,
+        "cond": null,
+        "doc_order": 8,
+        "event": "cancel",
+        "raw_targets": [
+          "idle"
+        ],
+        "resolved_targets": [
+          "on/idle"
+        ],
+        "source_qpath": "on/preheating",
+        "trans_id": "T0004",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 10,
+        "event": "done",
+        "raw_targets": [
+          "idle"
+        ],
+        "resolved_targets": [
+          "on/idle"
+        ],
+        "source_qpath": "on/baking",
+        "trans_id": "T0005",
+        "trans_type": null
+      }
+    ]
+  },
+  "states": [
+    {
+      "config": [
+        "off"
+      ],
+      "data": {},
+      "history": {},
+      "state": "C[off]",
+      "transitions": [
+        {
+          "fired": [
+            "T0000"
+          ],
+          "input": "power",
+          "kind": "external",
+          "output": [],
+          "target": "C[on/idle]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "on/baking"
+      ],
+      "data": {},
+      "history": {},
+      "state": "C[on/baking]",
+      "transitions": [
+        {
+          "fired": [
+            "T0005"
+          ],
+          "input": "done",
+          "kind": "external",
+          "output": [],
+          "target": "C[on/idle]"
+        },
+        {
+          "fired": [
+            "T0001"
+          ],
+          "input": "power",
+          "kind": "external",
+          "output": [],
+          "target": "C[off]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "on/idle"
+      ],
+      "data": {},
+      "history": {},
+      "state": "C[on/idle]",
+      "transitions": [
+        {
+          "fired": [
+            "T0002"
+          ],
+          "input": "start",
+          "kind": "external",
+          "output": [],
+          "target": "C[on/preheating]"
+        },
+        {
+          "fired": [
+            "T0001"
+          ],
+          "input": "power",
+          "kind": "external",
+          "output": [],
+          "target": "C[off]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "on/preheating"
+      ],
+      "data": {},
+      "history": {},
+      "state": "C[on/preheating]",
+      "transitions": [
+        {
+          "fired": [
+            "T0003"
+          ],
+          "input": "temp_ok",
+          "kind": "external",
+          "output": [],
+          "target": "C[on/baking]"
+        },
+        {
+          "fired": [
+            "T0004"
+          ],
+          "input": "cancel",
+          "kind": "external",
+          "output": [],
+          "target": "C[on/idle]"
+        },
+        {
+          "fired": [
+            "T0001"
+          ],
+          "input": "power",
+          "kind": "external",
+          "output": [],
+          "target": "C[off]"
+        }
+      ]
+    }
+  ]
+}

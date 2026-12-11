@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" name="03_shallow_deep_history" initial="Work">
+  <state id="Work" initial="Idle">
+    <history id="H_shallow" type="shallow">
+      <transition target="Idle"/>
+    </history>
+    <history id="H_deep" type="deep">
+      <transition target="Idle"/>
+    </history>
+    <state id="Idle">
+      <transition event="edit" target="Editor"/>
+    </state>
+    <state id="Editor" initial="View">
+      <state id="View">
+        <transition event="type" target="Typing"/>
+      </state>
+      <state id="Typing">
+        <transition event="save" target="View"/>
+      </state>
+    </state>
+    <transition event="pause" target="Paused"/>
+  </state>
+  <state id="Paused">
+    <transition event="resume_shallow" target="H_shallow"/>
+    <transition event="resume_deep" target="H_deep"/>
+  </state>
+</scxml>

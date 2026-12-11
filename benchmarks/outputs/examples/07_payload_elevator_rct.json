@@ -1,0 +1,806 @@
+{
+  "alphabet": [
+    "_auto",
+    "call [_event.data=0]",
+    "call [_event.data=1]",
+    "call [_event.data=2]",
+    "call [_event.data=3]"
+  ],
+  "format": "rct-fsm-v1",
+  "initial": "C[Idle]|D[currentFloor=0,destination=0]",
+  "schema": {
+    "datamodel": [
+      {
+        "expr": "0",
+        "id": "currentFloor"
+      },
+      {
+        "expr": "0",
+        "id": "destination"
+      }
+    ],
+    "document": {
+      "datamodel_lang": "ecmascript",
+      "initial_attr": "Idle",
+      "initial_resolved": [
+        "Idle"
+      ],
+      "name": "07_payload_elevator",
+      "root_children": [
+        "Idle",
+        "Moving"
+      ],
+      "root_script": null,
+      "version": "1.0",
+      "xmlns": "http://www.w3.org/2005/07/scxml"
+    },
+    "domains": {
+      "clock_advance_vars": [],
+      "display_vars": [],
+      "event_data_domain": [
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "guard_vars": [
+        "currentFloor",
+        "destination"
+      ],
+      "mutable_guard_vars": [
+        "currentFloor",
+        "destination"
+      ],
+      "open_assign_vars": {
+        "destination": [
+          -1,
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "variable_domains": {
+        "currentFloor": [
+          -1,
+          0,
+          1,
+          2,
+          3
+        ],
+        "destination": [
+          -1,
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "witness_vars": []
+    },
+    "hierarchy": [
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition",
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 0,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "Idle",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": null,
+        "qpath": "Idle",
+        "transition_ids": [
+          "T0000",
+          "T0001"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "state",
+          "state",
+          "transition"
+        ],
+        "children": [
+          "Moving/MovingUp",
+          "Moving/MovingDown"
+        ],
+        "doc_order": 3,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": {
+          "actions": [],
+          "raw_targets": [
+            "MovingUp"
+          ],
+          "resolved_targets": [
+            "Moving/MovingUp"
+          ],
+          "style": "implicit",
+          "trans_type": null
+        },
+        "kind": "state",
+        "local_id": "Moving",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": null,
+        "qpath": "Moving",
+        "transition_ids": [
+          "T0004"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "onentry",
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 4,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "MovingUp",
+        "onentry_blocks": [
+          [
+            {
+              "expr": "currentFloor + 1",
+              "location": "currentFloor",
+              "op": "assign"
+            }
+          ]
+        ],
+        "onexit_blocks": [],
+        "parent_qpath": "Moving",
+        "qpath": "Moving/MovingUp",
+        "transition_ids": [
+          "T0002"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "onentry",
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 6,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "MovingDown",
+        "onentry_blocks": [
+          [
+            {
+              "expr": "currentFloor - 1",
+              "location": "currentFloor",
+              "op": "assign"
+            }
+          ]
+        ],
+        "onexit_blocks": [],
+        "parent_qpath": "Moving",
+        "qpath": "Moving/MovingDown",
+        "transition_ids": [
+          "T0003"
+        ]
+      }
+    ],
+    "histories": [],
+    "options": {
+      "include_cycle_ticks": true,
+      "include_data_advance": true
+    },
+    "reachability_stats": {
+      "reachable_states": 16,
+      "total_source_transitions": 5,
+      "total_transitions": 24,
+      "unique_configs": 3,
+      "witnessed_source_transitions": 5
+    },
+    "schema_version": "1.0",
+    "transition_catalog": [
+      {
+        "actions": [
+          {
+            "expr": "_event.data",
+            "location": "destination",
+            "op": "assign"
+          }
+        ],
+        "child_index": 0,
+        "cond": "_event.data > currentFloor && _event.data <= 3",
+        "doc_order": 1,
+        "event": "call",
+        "raw_targets": [
+          "MovingUp"
+        ],
+        "resolved_targets": [
+          "Moving/MovingUp"
+        ],
+        "source_qpath": "Idle",
+        "trans_id": "T0000",
+        "trans_type": null
+      },
+      {
+        "actions": [
+          {
+            "expr": "_event.data",
+            "location": "destination",
+            "op": "assign"
+          }
+        ],
+        "child_index": 1,
+        "cond": "_event.data < currentFloor && _event.data >= 0",
+        "doc_order": 2,
+        "event": "call",
+        "raw_targets": [
+          "MovingDown"
+        ],
+        "resolved_targets": [
+          "Moving/MovingDown"
+        ],
+        "source_qpath": "Idle",
+        "trans_id": "T0001",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": "currentFloor < destination",
+        "doc_order": 5,
+        "event": null,
+        "raw_targets": [
+          "MovingUp"
+        ],
+        "resolved_targets": [
+          "Moving/MovingUp"
+        ],
+        "source_qpath": "Moving/MovingUp",
+        "trans_id": "T0002",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": "currentFloor > destination",
+        "doc_order": 7,
+        "event": null,
+        "raw_targets": [
+          "MovingDown"
+        ],
+        "resolved_targets": [
+          "Moving/MovingDown"
+        ],
+        "source_qpath": "Moving/MovingDown",
+        "trans_id": "T0003",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": "currentFloor == destination",
+        "doc_order": 8,
+        "event": null,
+        "raw_targets": [
+          "Idle"
+        ],
+        "resolved_targets": [
+          "Idle"
+        ],
+        "source_qpath": "Moving",
+        "trans_id": "T0004",
+        "trans_type": null
+      }
+    ]
+  },
+  "states": [
+    {
+      "config": [
+        "Idle"
+      ],
+      "data": {
+        "currentFloor": 0,
+        "destination": 0
+      },
+      "history": {},
+      "state": "C[Idle]|D[currentFloor=0,destination=0]",
+      "transitions": [
+        {
+          "event_data": 1,
+          "event_name": "call",
+          "fired": [
+            "T0000"
+          ],
+          "input": "call [_event.data=1]",
+          "kind": "external",
+          "output": [
+            "assign destination=_event.data",
+            "assign currentFloor=currentFloor + 1"
+          ],
+          "target": "C[Moving/MovingUp]|D[currentFloor=1,destination=1]"
+        },
+        {
+          "event_data": 2,
+          "event_name": "call",
+          "fired": [
+            "T0000"
+          ],
+          "input": "call [_event.data=2]",
+          "kind": "external",
+          "output": [
+            "assign destination=_event.data",
+            "assign currentFloor=currentFloor + 1"
+          ],
+          "target": "C[Moving/MovingUp]|D[currentFloor=1,destination=2]"
+        },
+        {
+          "event_data": 3,
+          "event_name": "call",
+          "fired": [
+            "T0000"
+          ],
+          "input": "call [_event.data=3]",
+          "kind": "external",
+          "output": [
+            "assign destination=_event.data",
+            "assign currentFloor=currentFloor + 1"
+          ],
+          "target": "C[Moving/MovingUp]|D[currentFloor=1,destination=3]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Idle"
+      ],
+      "data": {
+        "currentFloor": 1,
+        "destination": 1
+      },
+      "history": {},
+      "state": "C[Idle]|D[currentFloor=1,destination=1]",
+      "transitions": [
+        {
+          "event_data": 0,
+          "event_name": "call",
+          "fired": [
+            "T0001"
+          ],
+          "input": "call [_event.data=0]",
+          "kind": "external",
+          "output": [
+            "assign destination=_event.data",
+            "assign currentFloor=currentFloor - 1"
+          ],
+          "target": "C[Moving/MovingDown]|D[currentFloor=0,destination=0]"
+        },
+        {
+          "event_data": 2,
+          "event_name": "call",
+          "fired": [
+            "T0000"
+          ],
+          "input": "call [_event.data=2]",
+          "kind": "external",
+          "output": [
+            "assign destination=_event.data",
+            "assign currentFloor=currentFloor + 1"
+          ],
+          "target": "C[Moving/MovingUp]|D[currentFloor=2,destination=2]"
+        },
+        {
+          "event_data": 3,
+          "event_name": "call",
+          "fired": [
+            "T0000"
+          ],
+          "input": "call [_event.data=3]",
+          "kind": "external",
+          "output": [
+            "assign destination=_event.data",
+            "assign currentFloor=currentFloor + 1"
+          ],
+          "target": "C[Moving/MovingUp]|D[currentFloor=2,destination=3]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Idle"
+      ],
+      "data": {
+        "currentFloor": 2,
+        "destination": 2
+      },
+      "history": {},
+      "state": "C[Idle]|D[currentFloor=2,destination=2]",
+      "transitions": [
+        {
+          "event_data": 0,
+          "event_name": "call",
+          "fired": [
+            "T0001"
+          ],
+          "input": "call [_event.data=0]",
+          "kind": "external",
+          "output": [
+            "assign destination=_event.data",
+            "assign currentFloor=currentFloor - 1"
+          ],
+          "target": "C[Moving/MovingDown]|D[currentFloor=1,destination=0]"
+        },
+        {
+          "event_data": 1,
+          "event_name": "call",
+          "fired": [
+            "T0001"
+          ],
+          "input": "call [_event.data=1]",
+          "kind": "external",
+          "output": [
+            "assign destination=_event.data",
+            "assign currentFloor=currentFloor - 1"
+          ],
+          "target": "C[Moving/MovingDown]|D[currentFloor=1,destination=1]"
+        },
+        {
+          "event_data": 3,
+          "event_name": "call",
+          "fired": [
+            "T0000"
+          ],
+          "input": "call [_event.data=3]",
+          "kind": "external",
+          "output": [
+            "assign destination=_event.data",
+            "assign currentFloor=currentFloor + 1"
+          ],
+          "target": "C[Moving/MovingUp]|D[currentFloor=3,destination=3]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Idle"
+      ],
+      "data": {
+        "currentFloor": 3,
+        "destination": 3
+      },
+      "history": {},
+      "state": "C[Idle]|D[currentFloor=3,destination=3]",
+      "transitions": [
+        {
+          "event_data": 0,
+          "event_name": "call",
+          "fired": [
+            "T0001"
+          ],
+          "input": "call [_event.data=0]",
+          "kind": "external",
+          "output": [
+            "assign destination=_event.data",
+            "assign currentFloor=currentFloor - 1"
+          ],
+          "target": "C[Moving/MovingDown]|D[currentFloor=2,destination=0]"
+        },
+        {
+          "event_data": 1,
+          "event_name": "call",
+          "fired": [
+            "T0001"
+          ],
+          "input": "call [_event.data=1]",
+          "kind": "external",
+          "output": [
+            "assign destination=_event.data",
+            "assign currentFloor=currentFloor - 1"
+          ],
+          "target": "C[Moving/MovingDown]|D[currentFloor=2,destination=1]"
+        },
+        {
+          "event_data": 2,
+          "event_name": "call",
+          "fired": [
+            "T0001"
+          ],
+          "input": "call [_event.data=2]",
+          "kind": "external",
+          "output": [
+            "assign destination=_event.data",
+            "assign currentFloor=currentFloor - 1"
+          ],
+          "target": "C[Moving/MovingDown]|D[currentFloor=2,destination=2]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Moving/MovingDown"
+      ],
+      "data": {
+        "currentFloor": 0,
+        "destination": 0
+      },
+      "history": {},
+      "state": "C[Moving/MovingDown]|D[currentFloor=0,destination=0]",
+      "transitions": [
+        {
+          "fired": [
+            "T0004"
+          ],
+          "input": "_auto",
+          "kind": "eventless",
+          "output": [],
+          "target": "C[Idle]|D[currentFloor=0,destination=0]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Moving/MovingDown"
+      ],
+      "data": {
+        "currentFloor": 1,
+        "destination": 0
+      },
+      "history": {},
+      "state": "C[Moving/MovingDown]|D[currentFloor=1,destination=0]",
+      "transitions": [
+        {
+          "fired": [
+            "T0003"
+          ],
+          "input": "_auto",
+          "kind": "eventless",
+          "output": [
+            "assign currentFloor=currentFloor - 1"
+          ],
+          "target": "C[Moving/MovingDown]|D[currentFloor=0,destination=0]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Moving/MovingDown"
+      ],
+      "data": {
+        "currentFloor": 1,
+        "destination": 1
+      },
+      "history": {},
+      "state": "C[Moving/MovingDown]|D[currentFloor=1,destination=1]",
+      "transitions": [
+        {
+          "fired": [
+            "T0004"
+          ],
+          "input": "_auto",
+          "kind": "eventless",
+          "output": [],
+          "target": "C[Idle]|D[currentFloor=1,destination=1]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Moving/MovingDown"
+      ],
+      "data": {
+        "currentFloor": 2,
+        "destination": 0
+      },
+      "history": {},
+      "state": "C[Moving/MovingDown]|D[currentFloor=2,destination=0]",
+      "transitions": [
+        {
+          "fired": [
+            "T0003"
+          ],
+          "input": "_auto",
+          "kind": "eventless",
+          "output": [
+            "assign currentFloor=currentFloor - 1"
+          ],
+          "target": "C[Moving/MovingDown]|D[currentFloor=1,destination=0]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Moving/MovingDown"
+      ],
+      "data": {
+        "currentFloor": 2,
+        "destination": 1
+      },
+      "history": {},
+      "state": "C[Moving/MovingDown]|D[currentFloor=2,destination=1]",
+      "transitions": [
+        {
+          "fired": [
+            "T0003"
+          ],
+          "input": "_auto",
+          "kind": "eventless",
+          "output": [
+            "assign currentFloor=currentFloor - 1"
+          ],
+          "target": "C[Moving/MovingDown]|D[currentFloor=1,destination=1]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Moving/MovingDown"
+      ],
+      "data": {
+        "currentFloor": 2,
+        "destination": 2
+      },
+      "history": {},
+      "state": "C[Moving/MovingDown]|D[currentFloor=2,destination=2]",
+      "transitions": [
+        {
+          "fired": [
+            "T0004"
+          ],
+          "input": "_auto",
+          "kind": "eventless",
+          "output": [],
+          "target": "C[Idle]|D[currentFloor=2,destination=2]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Moving/MovingUp"
+      ],
+      "data": {
+        "currentFloor": 1,
+        "destination": 1
+      },
+      "history": {},
+      "state": "C[Moving/MovingUp]|D[currentFloor=1,destination=1]",
+      "transitions": [
+        {
+          "fired": [
+            "T0004"
+          ],
+          "input": "_auto",
+          "kind": "eventless",
+          "output": [],
+          "target": "C[Idle]|D[currentFloor=1,destination=1]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Moving/MovingUp"
+      ],
+      "data": {
+        "currentFloor": 1,
+        "destination": 2
+      },
+      "history": {},
+      "state": "C[Moving/MovingUp]|D[currentFloor=1,destination=2]",
+      "transitions": [
+        {
+          "fired": [
+            "T0002"
+          ],
+          "input": "_auto",
+          "kind": "eventless",
+          "output": [
+            "assign currentFloor=currentFloor + 1"
+          ],
+          "target": "C[Moving/MovingUp]|D[currentFloor=2,destination=2]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Moving/MovingUp"
+      ],
+      "data": {
+        "currentFloor": 1,
+        "destination": 3
+      },
+      "history": {},
+      "state": "C[Moving/MovingUp]|D[currentFloor=1,destination=3]",
+      "transitions": [
+        {
+          "fired": [
+            "T0002"
+          ],
+          "input": "_auto",
+          "kind": "eventless",
+          "output": [
+            "assign currentFloor=currentFloor + 1"
+          ],
+          "target": "C[Moving/MovingUp]|D[currentFloor=2,destination=3]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Moving/MovingUp"
+      ],
+      "data": {
+        "currentFloor": 2,
+        "destination": 2
+      },
+      "history": {},
+      "state": "C[Moving/MovingUp]|D[currentFloor=2,destination=2]",
+      "transitions": [
+        {
+          "fired": [
+            "T0004"
+          ],
+          "input": "_auto",
+          "kind": "eventless",
+          "output": [],
+          "target": "C[Idle]|D[currentFloor=2,destination=2]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Moving/MovingUp"
+      ],
+      "data": {
+        "currentFloor": 2,
+        "destination": 3
+      },
+      "history": {},
+      "state": "C[Moving/MovingUp]|D[currentFloor=2,destination=3]",
+      "transitions": [
+        {
+          "fired": [
+            "T0002"
+          ],
+          "input": "_auto",
+          "kind": "eventless",
+          "output": [
+            "assign currentFloor=currentFloor + 1"
+          ],
+          "target": "C[Moving/MovingUp]|D[currentFloor=3,destination=3]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Moving/MovingUp"
+      ],
+      "data": {
+        "currentFloor": 3,
+        "destination": 3
+      },
+      "history": {},
+      "state": "C[Moving/MovingUp]|D[currentFloor=3,destination=3]",
+      "transitions": [
+        {
+          "fired": [
+            "T0004"
+          ],
+          "input": "_auto",
+          "kind": "eventless",
+          "output": [],
+          "target": "C[Idle]|D[currentFloor=3,destination=3]"
+        }
+      ]
+    }
+  ]
+}

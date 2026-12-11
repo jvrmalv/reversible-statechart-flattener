@@ -1,0 +1,348 @@
+{
+  "alphabet": [
+    "auto_advance",
+    "done.state.Workflow",
+    "finish",
+    "restart"
+  ],
+  "format": "rct-fsm-v1",
+  "initial": "C[Workflow/Step1]",
+  "schema": {
+    "datamodel": [],
+    "document": {
+      "datamodel_lang": "ecmascript",
+      "initial_attr": "Workflow",
+      "initial_resolved": [
+        "Workflow"
+      ],
+      "name": "09_final_and_raise",
+      "root_children": [
+        "Workflow",
+        "Finished"
+      ],
+      "root_script": null,
+      "version": "1.0",
+      "xmlns": "http://www.w3.org/2005/07/scxml"
+    },
+    "domains": {
+      "clock_advance_vars": [],
+      "display_vars": [],
+      "event_data_domain": [],
+      "guard_vars": [],
+      "mutable_guard_vars": [],
+      "open_assign_vars": {},
+      "variable_domains": {},
+      "witness_vars": []
+    },
+    "hierarchy": [
+      {
+        "anonymous": false,
+        "child_order": [
+          "state",
+          "state",
+          "final",
+          "transition"
+        ],
+        "children": [
+          "Workflow/Step1",
+          "Workflow/Step2",
+          "Workflow/Done"
+        ],
+        "doc_order": 0,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": {
+          "actions": [],
+          "raw_targets": [
+            "Step1"
+          ],
+          "resolved_targets": [
+            "Workflow/Step1"
+          ],
+          "style": "attr",
+          "trans_type": null
+        },
+        "kind": "state",
+        "local_id": "Workflow",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": null,
+        "qpath": "Workflow",
+        "transition_ids": [
+          "T0002"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "onentry",
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 1,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "Step1",
+        "onentry_blocks": [
+          [
+            {
+              "event": "auto_advance",
+              "op": "raise"
+            }
+          ]
+        ],
+        "onexit_blocks": [],
+        "parent_qpath": "Workflow",
+        "qpath": "Workflow/Step1",
+        "transition_ids": [
+          "T0000"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 3,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "Step2",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Workflow",
+        "qpath": "Workflow/Step2",
+        "transition_ids": [
+          "T0001"
+        ]
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "donedata"
+        ],
+        "children": [],
+        "doc_order": 5,
+        "donedata_expr": "'completed'",
+        "history_type": null,
+        "initial": null,
+        "kind": "final",
+        "local_id": "Done",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": "Workflow",
+        "qpath": "Workflow/Done",
+        "transition_ids": []
+      },
+      {
+        "anonymous": false,
+        "child_order": [
+          "transition"
+        ],
+        "children": [],
+        "doc_order": 7,
+        "donedata_expr": null,
+        "history_type": null,
+        "initial": null,
+        "kind": "state",
+        "local_id": "Finished",
+        "onentry_blocks": [],
+        "onexit_blocks": [],
+        "parent_qpath": null,
+        "qpath": "Finished",
+        "transition_ids": [
+          "T0003"
+        ]
+      }
+    ],
+    "histories": [],
+    "options": {
+      "include_cycle_ticks": true,
+      "include_data_advance": true
+    },
+    "reachability_stats": {
+      "reachable_states": 4,
+      "total_source_transitions": 4,
+      "total_transitions": 6,
+      "unique_configs": 4,
+      "witnessed_source_transitions": 4
+    },
+    "schema_version": "1.0",
+    "transition_catalog": [
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 2,
+        "event": "auto_advance",
+        "raw_targets": [
+          "Step2"
+        ],
+        "resolved_targets": [
+          "Workflow/Step2"
+        ],
+        "source_qpath": "Workflow/Step1",
+        "trans_id": "T0000",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 4,
+        "event": "finish",
+        "raw_targets": [
+          "Done"
+        ],
+        "resolved_targets": [
+          "Workflow/Done"
+        ],
+        "source_qpath": "Workflow/Step2",
+        "trans_id": "T0001",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 6,
+        "event": "done.state.Workflow",
+        "raw_targets": [
+          "Finished"
+        ],
+        "resolved_targets": [
+          "Finished"
+        ],
+        "source_qpath": "Workflow",
+        "trans_id": "T0002",
+        "trans_type": null
+      },
+      {
+        "actions": [],
+        "child_index": 0,
+        "cond": null,
+        "doc_order": 8,
+        "event": "restart",
+        "raw_targets": [
+          "Workflow"
+        ],
+        "resolved_targets": [
+          "Workflow"
+        ],
+        "source_qpath": "Finished",
+        "trans_id": "T0003",
+        "trans_type": null
+      }
+    ]
+  },
+  "states": [
+    {
+      "config": [
+        "Finished"
+      ],
+      "data": {},
+      "history": {},
+      "state": "C[Finished]",
+      "transitions": [
+        {
+          "fired": [
+            "T0003"
+          ],
+          "input": "restart",
+          "kind": "external",
+          "output": [
+            "raise auto_advance"
+          ],
+          "raised": [
+            "auto_advance"
+          ],
+          "target": "C[Workflow/Step1]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Workflow/Done"
+      ],
+      "data": {},
+      "history": {},
+      "state": "C[Workflow/Done]",
+      "transitions": [
+        {
+          "fired": [
+            "T0002"
+          ],
+          "input": "done.state.Workflow",
+          "kind": "internal",
+          "output": [],
+          "target": "C[Finished]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Workflow/Step1"
+      ],
+      "data": {},
+      "history": {},
+      "state": "C[Workflow/Step1]",
+      "transitions": [
+        {
+          "fired": [
+            "T0000"
+          ],
+          "input": "auto_advance",
+          "kind": "internal",
+          "output": [],
+          "target": "C[Workflow/Step2]"
+        },
+        {
+          "fired": [
+            "T0002"
+          ],
+          "input": "done.state.Workflow",
+          "kind": "internal",
+          "output": [],
+          "target": "C[Finished]"
+        }
+      ]
+    },
+    {
+      "config": [
+        "Workflow/Step2"
+      ],
+      "data": {},
+      "history": {},
+      "state": "C[Workflow/Step2]",
+      "transitions": [
+        {
+          "fired": [
+            "T0001"
+          ],
+          "input": "finish",
+          "kind": "external",
+          "output": [
+            "done done.state.Workflow"
+          ],
+          "raised": [
+            "done.state.Workflow"
+          ],
+          "target": "C[Workflow/Done]"
+        },
+        {
+          "fired": [
+            "T0002"
+          ],
+          "input": "done.state.Workflow",
+          "kind": "internal",
+          "output": [],
+          "target": "C[Finished]"
+        }
+      ]
+    }
+  ]
+}

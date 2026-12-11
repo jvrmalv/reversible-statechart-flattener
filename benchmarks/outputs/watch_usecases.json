@@ -1,0 +1,1374 @@
+[
+  {
+    "description": "Traverse all 4 Operation configurations (regular/lap x count/pause) + light and reset to Zero",
+    "initial_config": [
+      "_root/modes/Regular/Clock/normal",
+      "_root/chime/quiet",
+      "_root/light/off"
+    ],
+    "initial_guard_data": {
+      "alarm_1_enabled": false,
+      "alarm_1_time": 0,
+      "alarm_2_enabled": false,
+      "alarm_2_time": 0,
+      "chime_enabled": false,
+      "time": 0,
+      "time_set": 0
+    },
+    "name": "watch_stopwatch_full_lifecycle",
+    "steps": [
+      {
+        "event": "button.mode",
+        "expected_config": [
+          "_root/modes/Regular/Alarm_1",
+          "_root/chime/quiet",
+          "_root/light/off"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [],
+        "label": "button.mode",
+        "note": "Send external event button.mode",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.mode",
+        "expected_config": [
+          "_root/modes/Regular/Alarm_2",
+          "_root/chime/quiet",
+          "_root/light/off"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [],
+        "label": "button.mode",
+        "note": "Send external event button.mode",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.mode",
+        "expected_config": [
+          "_root/modes/Regular/Set_Chime",
+          "_root/chime/quiet",
+          "_root/light/off"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [
+          "assign display_text=(chime_enabled) ? 'Chime ON' : 'Chime OFF'"
+        ],
+        "label": "button.mode",
+        "note": "Send external event button.mode",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.mode",
+        "expected_config": [
+          "_root/modes/Regular/Stop_Watch/Zero",
+          "_root/chime/quiet",
+          "_root/light/off"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [
+          "assign stop_time=0",
+          "assign stop_lap_time=0"
+        ],
+        "label": "button.mode",
+        "note": "Send external event button.mode",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.light",
+        "expected_config": [
+          "_root/modes/Regular/Stop_Watch/Operation/display/regular",
+          "_root/modes/Regular/Stop_Watch/Operation/run/count",
+          "_root/chime/quiet",
+          "_root/light/on"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [],
+        "label": "button.light",
+        "note": "Send external event button.light",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.onoff",
+        "expected_config": [
+          "_root/modes/Regular/Stop_Watch/Operation/display/lap",
+          "_root/modes/Regular/Stop_Watch/Operation/run/count",
+          "_root/chime/quiet",
+          "_root/light/on"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [
+          "assign stop_lap_time=stop_time - stop_lap_time",
+          "assign stop_display_time=stop_lap_time"
+        ],
+        "label": "button.onoff",
+        "note": "Send external event button.onoff",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.light",
+        "expected_config": [
+          "_root/modes/Regular/Stop_Watch/Operation/display/lap",
+          "_root/modes/Regular/Stop_Watch/Operation/run/pause",
+          "_root/chime/quiet",
+          "_root/light/on"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [],
+        "label": "button.light",
+        "note": "Send external event button.light",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.onoff",
+        "expected_config": [
+          "_root/modes/Regular/Stop_Watch/Operation/display/regular",
+          "_root/modes/Regular/Stop_Watch/Operation/run/pause",
+          "_root/chime/quiet",
+          "_root/light/on"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [],
+        "label": "button.onoff",
+        "note": "Send external event button.onoff",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": null,
+        "expected_config": [
+          "_root/modes/Regular/Stop_Watch/Zero",
+          "_root/chime/quiet",
+          "_root/light/on"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [
+          "assign stop_time=0",
+          "assign stop_lap_time=0"
+        ],
+        "label": "_auto",
+        "note": "Eventless automatic microstep",
+        "op": "microstep_auto",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      }
+    ]
+  },
+  {
+    "description": "Set Alarm 1 to 01:00:00 via SetTime, enter Stopwatch (lap, pause), trigger Alarm 1, dismiss via deep_entry restoring (lap, pause)",
+    "initial_config": [
+      "_root/modes/Regular/Clock/normal",
+      "_root/chime/quiet",
+      "_root/light/off"
+    ],
+    "initial_guard_data": {
+      "alarm_1_enabled": false,
+      "alarm_1_time": 0,
+      "alarm_2_enabled": false,
+      "alarm_2_time": 0,
+      "chime_enabled": false,
+      "time": 0,
+      "time_set": 0
+    },
+    "name": "watch_alarm1_and_deep_history_restore",
+    "steps": [
+      {
+        "event": "button.mode",
+        "expected_config": [
+          "_root/modes/Regular/Alarm_1",
+          "_root/chime/quiet",
+          "_root/light/off"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [],
+        "label": "button.mode",
+        "note": "Send external event button.mode",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.set",
+        "expected_config": [
+          "_root/modes/SetTime/hr",
+          "_root/chime/quiet",
+          "_root/light/off"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [
+          "assign time_set=alarm_1_time",
+          "schedule SetTime_t_1_timeEvent_0",
+          "assign display_first=(time_set / 36000) % 24",
+          "assign display_second=(time_set / 600) % 60",
+          "assign display_third=(time_set / 10) % 60"
+        ],
+        "label": "button.set",
+        "note": "Send external event button.set",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.set",
+        "expected_config": [
+          "_root/modes/SetTime/min",
+          "_root/chime/quiet",
+          "_root/light/off"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [],
+        "label": "button.set",
+        "note": "Send external event button.set",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.set",
+        "expected_config": [
+          "_root/modes/SetTime/sec",
+          "_root/chime/quiet",
+          "_root/light/off"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [],
+        "label": "button.set",
+        "note": "Send external event button.set",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.set",
+        "expected_config": [
+          "_root/modes/Regular/Alarm_1",
+          "_root/chime/quiet",
+          "_root/light/off"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 36000,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 36000
+        },
+        "expected_outputs": [
+          "cancel SetTime_t_1_timeEvent_0",
+          "assign time_set=(3600 * display_first + 60 * display_second + display_third) * 10",
+          "assign alarm_1_time=time_set"
+        ],
+        "label": "button.set [time_set=36000]",
+        "note": "Send button.set under open/display witness %{\"time_set\" => 36000}",
+        "op": "send_event_open",
+        "payload": null,
+        "target_val": {
+          "time_set": 36000
+        },
+        "var": "time_set"
+      },
+      {
+        "event": "button.onoff",
+        "expected_config": [
+          "_root/modes/Regular/Alarm_1",
+          "_root/chime/quiet",
+          "_root/light/off"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": true,
+          "alarm_1_time": 36000,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 36000
+        },
+        "expected_outputs": [
+          "assign alarm_1_enabled=!alarm_1_enabled"
+        ],
+        "label": "button.onoff",
+        "note": "Send external event button.onoff",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.mode",
+        "expected_config": [
+          "_root/modes/Regular/Alarm_2",
+          "_root/chime/quiet",
+          "_root/light/off"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": true,
+          "alarm_1_time": 36000,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 36000,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 36000
+        },
+        "expected_outputs": [
+          "assign alarm_2_time=time_set"
+        ],
+        "label": "button.mode",
+        "note": "Send external event button.mode",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.mode",
+        "expected_config": [
+          "_root/modes/Regular/Set_Chime",
+          "_root/chime/quiet",
+          "_root/light/off"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": true,
+          "alarm_1_time": 36000,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 36000,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 36000
+        },
+        "expected_outputs": [
+          "assign display_text=(chime_enabled) ? 'Chime ON' : 'Chime OFF'"
+        ],
+        "label": "button.mode",
+        "note": "Send external event button.mode",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.mode",
+        "expected_config": [
+          "_root/modes/Regular/Stop_Watch/Zero",
+          "_root/chime/quiet",
+          "_root/light/off"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": true,
+          "alarm_1_time": 36000,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 36000,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 36000
+        },
+        "expected_outputs": [
+          "assign stop_time=0",
+          "assign stop_lap_time=0"
+        ],
+        "label": "button.mode",
+        "note": "Send external event button.mode",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.light",
+        "expected_config": [
+          "_root/modes/Regular/Stop_Watch/Operation/display/regular",
+          "_root/modes/Regular/Stop_Watch/Operation/run/count",
+          "_root/chime/quiet",
+          "_root/light/on"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": true,
+          "alarm_1_time": 36000,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 36000,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 36000
+        },
+        "expected_outputs": [],
+        "label": "button.light",
+        "note": "Send external event button.light",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.light",
+        "expected_config": [
+          "_root/modes/Regular/Stop_Watch/Operation/display/regular",
+          "_root/modes/Regular/Stop_Watch/Operation/run/pause",
+          "_root/chime/quiet",
+          "_root/light/on"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": true,
+          "alarm_1_time": 36000,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 36000,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 36000
+        },
+        "expected_outputs": [],
+        "label": "button.light",
+        "note": "Send external event button.light",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.onoff",
+        "expected_config": [
+          "_root/modes/Regular/Stop_Watch/Operation/display/lap",
+          "_root/modes/Regular/Stop_Watch/Operation/run/pause",
+          "_root/chime/quiet",
+          "_root/light/on"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": true,
+          "alarm_1_time": 36000,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 36000,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 36000
+        },
+        "expected_outputs": [
+          "assign stop_lap_time=stop_time - stop_lap_time",
+          "assign stop_display_time=stop_lap_time"
+        ],
+        "label": "button.onoff",
+        "note": "Send external event button.onoff",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.mode",
+        "expected_config": [
+          "_root/modes/Regular/Clock/normal",
+          "_root/chime/quiet",
+          "_root/light/on"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": true,
+          "alarm_1_time": 36000,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 36000,
+          "chime_enabled": false,
+          "time": 36000,
+          "time_set": 36000
+        },
+        "expected_outputs": [
+          "assign time=time_set"
+        ],
+        "label": "button.mode",
+        "note": "Send external event button.mode",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": null,
+        "expected_config": [
+          "_root/modes/Alarm/alarm_1_beeps",
+          "_root/chime/quiet",
+          "_root/light/on"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": true,
+          "alarm_1_time": 36000,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 36000,
+          "chime_enabled": false,
+          "time": 36000,
+          "time_set": 36000
+        },
+        "expected_outputs": [
+          "schedule Alarm_t_0_timeEvent_0"
+        ],
+        "label": "_auto",
+        "note": "Eventless automatic microstep",
+        "op": "microstep_auto",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.light",
+        "expected_config": [
+          "_root/modes/Regular/Clock/normal",
+          "_root/chime/quiet",
+          "_root/light/on"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": true,
+          "alarm_1_time": 36000,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 36000,
+          "chime_enabled": false,
+          "time": 36000,
+          "time_set": 36000
+        },
+        "expected_outputs": [
+          "cancel Alarm_t_0_timeEvent_0",
+          "assign time=time_set"
+        ],
+        "label": "button.light",
+        "note": "Send external event button.light",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.mode",
+        "expected_config": [
+          "_root/modes/Regular/Alarm_1",
+          "_root/chime/quiet",
+          "_root/light/on"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": true,
+          "alarm_1_time": 36000,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 36000,
+          "chime_enabled": false,
+          "time": 36000,
+          "time_set": 36000
+        },
+        "expected_outputs": [
+          "assign alarm_1_time=time_set"
+        ],
+        "label": "button.mode",
+        "note": "Send external event button.mode",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.mode",
+        "expected_config": [
+          "_root/modes/Regular/Alarm_2",
+          "_root/chime/quiet",
+          "_root/light/on"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": true,
+          "alarm_1_time": 36000,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 36000,
+          "chime_enabled": false,
+          "time": 36000,
+          "time_set": 36000
+        },
+        "expected_outputs": [
+          "assign alarm_2_time=time_set"
+        ],
+        "label": "button.mode",
+        "note": "Send external event button.mode",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.mode",
+        "expected_config": [
+          "_root/modes/Regular/Set_Chime",
+          "_root/chime/quiet",
+          "_root/light/on"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": true,
+          "alarm_1_time": 36000,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 36000,
+          "chime_enabled": false,
+          "time": 36000,
+          "time_set": 36000
+        },
+        "expected_outputs": [
+          "assign display_text=(chime_enabled) ? 'Chime ON' : 'Chime OFF'"
+        ],
+        "label": "button.mode",
+        "note": "Send external event button.mode",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.mode",
+        "expected_config": [
+          "_root/modes/Regular/Stop_Watch/Operation/display/lap",
+          "_root/modes/Regular/Stop_Watch/Operation/run/pause",
+          "_root/chime/quiet",
+          "_root/light/on"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": true,
+          "alarm_1_time": 36000,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 36000,
+          "chime_enabled": false,
+          "time": 36000,
+          "time_set": 36000
+        },
+        "expected_outputs": [
+          "assign stop_lap_time=stop_time - stop_lap_time",
+          "assign stop_display_time=stop_lap_time"
+        ],
+        "label": "button.mode",
+        "note": "Send external event button.mode",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      }
+    ]
+  },
+  {
+    "description": "Start stopwatch into (lap, count), cycle all modes back to Stop_Watch, verify Stop_Watch.entry_0 resumes (lap, count)",
+    "initial_config": [
+      "_root/modes/Regular/Clock/normal",
+      "_root/chime/quiet",
+      "_root/light/off"
+    ],
+    "initial_guard_data": {
+      "alarm_1_enabled": false,
+      "alarm_1_time": 0,
+      "alarm_2_enabled": false,
+      "alarm_2_time": 0,
+      "chime_enabled": false,
+      "time": 0,
+      "time_set": 0
+    },
+    "name": "watch_stopwatch_deep_history_cycle",
+    "steps": [
+      {
+        "event": "button.mode",
+        "expected_config": [
+          "_root/modes/Regular/Alarm_1",
+          "_root/chime/quiet",
+          "_root/light/off"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [],
+        "label": "button.mode",
+        "note": "Send external event button.mode",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.mode",
+        "expected_config": [
+          "_root/modes/Regular/Alarm_2",
+          "_root/chime/quiet",
+          "_root/light/off"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [],
+        "label": "button.mode",
+        "note": "Send external event button.mode",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.mode",
+        "expected_config": [
+          "_root/modes/Regular/Set_Chime",
+          "_root/chime/quiet",
+          "_root/light/off"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [
+          "assign display_text=(chime_enabled) ? 'Chime ON' : 'Chime OFF'"
+        ],
+        "label": "button.mode",
+        "note": "Send external event button.mode",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.mode",
+        "expected_config": [
+          "_root/modes/Regular/Stop_Watch/Zero",
+          "_root/chime/quiet",
+          "_root/light/off"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [
+          "assign stop_time=0",
+          "assign stop_lap_time=0"
+        ],
+        "label": "button.mode",
+        "note": "Send external event button.mode",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.light",
+        "expected_config": [
+          "_root/modes/Regular/Stop_Watch/Operation/display/regular",
+          "_root/modes/Regular/Stop_Watch/Operation/run/count",
+          "_root/chime/quiet",
+          "_root/light/on"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [],
+        "label": "button.light",
+        "note": "Send external event button.light",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.onoff",
+        "expected_config": [
+          "_root/modes/Regular/Stop_Watch/Operation/display/lap",
+          "_root/modes/Regular/Stop_Watch/Operation/run/count",
+          "_root/chime/quiet",
+          "_root/light/on"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [
+          "assign stop_lap_time=stop_time - stop_lap_time",
+          "assign stop_display_time=stop_lap_time"
+        ],
+        "label": "button.onoff",
+        "note": "Send external event button.onoff",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.mode",
+        "expected_config": [
+          "_root/modes/Regular/Clock/normal",
+          "_root/chime/quiet",
+          "_root/light/on"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [],
+        "label": "button.mode",
+        "note": "Send external event button.mode",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.mode",
+        "expected_config": [
+          "_root/modes/Regular/Alarm_1",
+          "_root/chime/quiet",
+          "_root/light/on"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [],
+        "label": "button.mode",
+        "note": "Send external event button.mode",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.mode",
+        "expected_config": [
+          "_root/modes/Regular/Alarm_2",
+          "_root/chime/quiet",
+          "_root/light/on"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [],
+        "label": "button.mode",
+        "note": "Send external event button.mode",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.mode",
+        "expected_config": [
+          "_root/modes/Regular/Set_Chime",
+          "_root/chime/quiet",
+          "_root/light/on"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [
+          "assign display_text=(chime_enabled) ? 'Chime ON' : 'Chime OFF'"
+        ],
+        "label": "button.mode",
+        "note": "Send external event button.mode",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.mode",
+        "expected_config": [
+          "_root/modes/Regular/Stop_Watch/Operation/display/lap",
+          "_root/modes/Regular/Stop_Watch/Operation/run/count",
+          "_root/chime/quiet",
+          "_root/light/on"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [
+          "assign stop_lap_time=stop_time - stop_lap_time",
+          "assign stop_display_time=stop_lap_time"
+        ],
+        "label": "button.mode",
+        "note": "Send external event button.mode",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      }
+    ]
+  },
+  {
+    "description": "Enable hourly chime in Set_Chime, advance clock to 36000, trigger chime beep, return on 2s timer",
+    "initial_config": [
+      "_root/modes/Regular/Clock/normal",
+      "_root/chime/quiet",
+      "_root/light/off"
+    ],
+    "initial_guard_data": {
+      "alarm_1_enabled": false,
+      "alarm_1_time": 0,
+      "alarm_2_enabled": false,
+      "alarm_2_time": 0,
+      "chime_enabled": false,
+      "time": 0,
+      "time_set": 0
+    },
+    "name": "watch_hourly_chime",
+    "steps": [
+      {
+        "event": "button.mode",
+        "expected_config": [
+          "_root/modes/Regular/Alarm_1",
+          "_root/chime/quiet",
+          "_root/light/off"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [],
+        "label": "button.mode",
+        "note": "Send external event button.mode",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.mode",
+        "expected_config": [
+          "_root/modes/Regular/Alarm_2",
+          "_root/chime/quiet",
+          "_root/light/off"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [],
+        "label": "button.mode",
+        "note": "Send external event button.mode",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.mode",
+        "expected_config": [
+          "_root/modes/Regular/Set_Chime",
+          "_root/chime/quiet",
+          "_root/light/off"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [
+          "assign display_text=(chime_enabled) ? 'Chime ON' : 'Chime OFF'"
+        ],
+        "label": "button.mode",
+        "note": "Send external event button.mode",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.onoff",
+        "expected_config": [
+          "_root/modes/Regular/Set_Chime",
+          "_root/chime/quiet",
+          "_root/light/off"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": true,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [
+          "assign chime_enabled=!chime_enabled",
+          "assign display_text=(chime_enabled) ? 'Chime ON' : 'Chime OFF'"
+        ],
+        "label": "button.onoff",
+        "note": "Send external event button.onoff",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": null,
+        "expected_config": [
+          "_root/modes/Regular/Set_Chime",
+          "_root/chime/beep",
+          "_root/light/off"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": true,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [
+          "schedule beep_t_0_timeEvent_0"
+        ],
+        "label": "_auto",
+        "note": "Eventless automatic microstep",
+        "op": "microstep_auto",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "beep_t_0_timeEvent_0",
+        "expected_config": [
+          "_root/modes/Regular/Set_Chime",
+          "_root/chime/quiet",
+          "_root/light/off"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": true,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [
+          "cancel beep_t_0_timeEvent_0"
+        ],
+        "label": "beep_t_0_timeEvent_0",
+        "note": "Fire scheduled timer beep_t_0_timeEvent_0",
+        "op": "fire_timer",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      }
+    ]
+  },
+  {
+    "description": "Exercise wait_set 2s timeout and Date 120s timeout returning to Clock.normal",
+    "initial_config": [
+      "_root/modes/Regular/Clock/normal",
+      "_root/chime/quiet",
+      "_root/light/off"
+    ],
+    "initial_guard_data": {
+      "alarm_1_enabled": false,
+      "alarm_1_time": 0,
+      "alarm_2_enabled": false,
+      "alarm_2_time": 0,
+      "chime_enabled": false,
+      "time": 0,
+      "time_set": 0
+    },
+    "name": "watch_timeouts",
+    "steps": [
+      {
+        "event": "button.set",
+        "expected_config": [
+          "_root/modes/Regular/Clock/wait_set",
+          "_root/chime/quiet",
+          "_root/light/off"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [
+          "schedule wait_set_t_0_timeEvent_0"
+        ],
+        "label": "button.set",
+        "note": "Send external event button.set",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "wait_set_t_0_timeEvent_0",
+        "expected_config": [
+          "_root/modes/Regular/Clock/normal",
+          "_root/chime/quiet",
+          "_root/light/off"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [
+          "cancel wait_set_t_0_timeEvent_0"
+        ],
+        "label": "wait_set_t_0_timeEvent_0",
+        "note": "Fire scheduled timer wait_set_t_0_timeEvent_0",
+        "op": "fire_timer",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.onoff",
+        "expected_config": [
+          "_root/modes/Regular/Date",
+          "_root/chime/quiet",
+          "_root/light/off"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [
+          "schedule Date_t_1_timeEvent_0",
+          "assign display_first=24",
+          "assign display_second=12",
+          "assign display_third=2005",
+          "assign display_text='Date'"
+        ],
+        "label": "button.onoff",
+        "note": "Send external event button.onoff",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      },
+      {
+        "event": "button.onoff",
+        "expected_config": [
+          "_root/modes/Regular/Clock/normal",
+          "_root/chime/quiet",
+          "_root/light/off"
+        ],
+        "expected_guard_data": {
+          "alarm_1_enabled": false,
+          "alarm_1_time": 0,
+          "alarm_2_enabled": false,
+          "alarm_2_time": 0,
+          "chime_enabled": false,
+          "time": 0,
+          "time_set": 0
+        },
+        "expected_outputs": [
+          "cancel Date_t_1_timeEvent_0"
+        ],
+        "label": "button.onoff",
+        "note": "Send external event button.onoff",
+        "op": "send_event",
+        "payload": null,
+        "target_val": null,
+        "var": null
+      }
+    ]
+  }
+]

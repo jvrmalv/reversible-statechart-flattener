@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" name="08_history_edge_cases" initial="Session">
+  <parallel id="Session">
+    <state id="R1" initial="ModeA">
+      <state id="ModeA" initial="Clock">
+        <history id="H_modeA" type="shallow">
+          <transition target="Clock"/>
+        </history>
+        <state id="Clock">
+          <transition event="next" target="ClockAlarm"/>
+        </state>
+        <state id="ClockAlarm">
+          <transition event="next" target="Idle"/>
+        </state>
+        <state id="Idle">
+          <transition event="back_internal" target="H_modeA"/>
+        </state>
+        <transition event="leave_mode" target="ModeB"/>
+      </state>
+      <state id="ModeB">
+        <transition event="restore_mode" target="H_modeA"/>
+        <transition event="enter_default" target="ModeA"/>
+      </state>
+      <transition event="suspend" target="Suspended"/>
+    </state>
+    <state id="R2" initial="R2_On">
+      <state id="R2_On"/>
+    </state>
+  </parallel>
+  <state id="Suspended">
+    <transition event="resume_session" target="Session"/>
+  </state>
+</scxml>

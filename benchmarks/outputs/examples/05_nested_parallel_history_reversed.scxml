@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" name="05_nested_parallel_history" initial="Normal">
+  <state id="Normal" initial="Clock">
+    <history id="H_normal" type="deep">
+      <transition target="Clock"/>
+    </history>
+    <state id="Clock">
+      <transition event="mode" target="Stopwatch"/>
+    </state>
+    <state id="Stopwatch" initial="H_sw">
+      <history id="H_sw" type="deep">
+        <transition target="Zero"/>
+      </history>
+      <state id="Zero">
+        <transition event="start" target="Running"/>
+      </state>
+      <parallel id="Running">
+        <state id="display" initial="live">
+          <state id="live">
+            <transition event="lap" target="frozen"/>
+          </state>
+          <state id="frozen">
+            <transition event="lap" target="live"/>
+          </state>
+        </state>
+        <state id="counter" initial="counting">
+          <state id="counting">
+            <transition event="split" target="paused"/>
+          </state>
+          <state id="paused">
+            <transition event="split" target="counting"/>
+          </state>
+        </state>
+        <transition event="reset" cond="In(&apos;live&apos;) &amp;&amp; In(&apos;paused&apos;)" target="Zero"/>
+      </parallel>
+      <transition event="mode" target="Clock"/>
+    </state>
+    <transition event="alert" target="Alert"/>
+  </state>
+  <state id="Alert">
+    <transition event="dismiss" target="H_normal"/>
+  </state>
+</scxml>
