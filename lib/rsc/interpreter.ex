@@ -45,25 +45,57 @@ defmodule RSC.Interpreter do
         Map.put(acc, decl.id, val)
       end)
 
-    {new_cfg, entry_list, default_entry_states} = Semantics.compute_initial_entry_set(doc)
-    in_fn = Semantics.make_in_fn(new_cfg, doc)
+    {new_cfg, _entry_list, default_entry_states} = Semantics.compute_initial_entry_set(doc)
+    init_entry_list =
+      new_cfg
+      |> Semantics.active_ancestors(doc)
+      |> Enum.sort_by(&Map.fetch!(doc.nodes, &1).doc_order)
 
-    {data2, eff} =
-      Enum.reduce(entry_list, {init_data, %Effect{}}, fn qp, {d, e} ->
+    init_hist_actions =
+      collect_initial_hist_actions(doc, init_entry_list, default_entry_states)
+
+    {data2, eff0, _cur_active} =
+      Enum.reduce(init_entry_list, {init_data, %Effect{}, MapSet.new()}, fn qp, {d, e, act} ->
+        act1 = MapSet.put(act, qp)
+        in_fn_step = make_in_fn_from_active(act1, doc)
         node = Map.fetch!(doc.nodes, qp)
 
         {d1, e1} =
           Enum.reduce(node.onentry_blocks, {d, e}, fn blk, {dd, ee} ->
-            Semantics.execute_stmts(blk, dd, in_fn, :unknown, ee)
+            Semantics.execute_stmts(blk, dd, in_fn_step, :unknown, ee)
           end)
 
-        if MapSet.member?(default_entry_states, qp) and node.initial_decl &&
-             node.initial_decl.actions != [] do
-          Semantics.execute_stmts(node.initial_decl.actions, d1, in_fn, :unknown, e1)
+        {d2, e2} =
+          if MapSet.member?(default_entry_states, qp) and node.initial_decl &&
+               node.initial_decl.actions != [] do
+            Semantics.execute_stmts(node.initial_decl.actions, d1, in_fn_step, :unknown, e1)
+          else
+            {d1, e1}
+          end
+
+        if node.kind == :final and node.parent_qpath != nil do
+          parent_node = Map.fetch!(doc.nodes, node.parent_qpath)
+          done_ev = "done.state.#{parent_node.local_id}"
+
+          {d2,
+           %{
+             e2
+             | raised_events: e2.raised_events ++ [done_ev],
+               emitted_outputs: e2.emitted_outputs ++ ["done #{done_ev}"]
+           }, act1}
         else
-          {d1, e1}
+          {d2, e2, act1}
         end
       end)
+
+    in_fn = Semantics.make_in_fn(new_cfg, doc)
+
+    {data2, eff1} =
+      Enum.reduce(init_hist_actions, {data2, eff0}, fn {_h_qp, h_acts}, {d, e} ->
+        Semantics.execute_stmts(h_acts, d, in_fn, :unknown, e)
+      end)
+
+    eff = emit_parallel_done_events(init_entry_list, new_cfg, eff1, doc)
 
     timers = apply_timers(%{}, eff)
 
@@ -190,14 +222,20 @@ defmodule RSC.Interpreter do
     {new_cfg, entry_list, default_entry_states, default_hist_actions} =
       Semantics.compute_entry_set(transitions, exit_set, prev_cfg, new_hist, doc)
 
-    # 1. onexit
-    {d1, e1} =
-      Enum.reduce(ordered_exits, {interp.data, %Effect{}}, fn qp, {d, e} ->
+    active_pre = Semantics.active_ancestors(prev_cfg, doc)
+
+    # 1. onexit (remove each state from active configuration after its onexit runs)
+    {d1, e1, active_after_exit} =
+      Enum.reduce(ordered_exits, {interp.data, %Effect{}, active_pre}, fn qp, {d, e, act} ->
+        in_fn_step = make_in_fn_from_active(act, doc)
         node = Map.fetch!(doc.nodes, qp)
 
-        Enum.reduce(node.onexit_blocks, {d, e}, fn blk, {dd, ee} ->
-          Semantics.execute_stmts(blk, dd, in_fn_pre, event_data, ee, open_overrides)
-        end)
+        {da, ea} =
+          Enum.reduce(node.onexit_blocks, {d, e}, fn blk, {dd, ee} ->
+            Semantics.execute_stmts(blk, dd, in_fn_step, event_data, ee, open_overrides)
+          end)
+
+        {da, ea, MapSet.delete(act, qp)}
       end)
 
     # 2. transition actions
@@ -208,22 +246,24 @@ defmodule RSC.Interpreter do
         Semantics.execute_stmts(t.actions, d, in_fn_pre, event_data, e, open_overrides)
       end)
 
-    # 3. onentry
+    # 3. onentry (add each entered state to active configuration before its onentry runs)
     in_fn_post = Semantics.make_in_fn(new_cfg, doc)
 
-    {d3, e3} =
-      Enum.reduce(entry_list, {d2, e2}, fn qp, {d, e} ->
+    {d3, e3_entry, _active_post} =
+      Enum.reduce(entry_list, {d2, e2, active_after_exit}, fn qp, {d, e, act} ->
+        act1 = MapSet.put(act, qp)
+        in_fn_step = make_in_fn_from_active(act1, doc)
         node = Map.fetch!(doc.nodes, qp)
 
         {da, ea} =
           Enum.reduce(node.onentry_blocks, {d, e}, fn blk, {dd, ee} ->
-            Semantics.execute_stmts(blk, dd, in_fn_post, event_data, ee, open_overrides)
+            Semantics.execute_stmts(blk, dd, in_fn_step, event_data, ee, open_overrides)
           end)
 
         {db, eb} =
           if MapSet.member?(default_entry_states, qp) and node.initial_decl &&
                node.initial_decl.actions != [] do
-            Semantics.execute_stmts(node.initial_decl.actions, da, in_fn_post, event_data, ea, open_overrides)
+            Semantics.execute_stmts(node.initial_decl.actions, da, in_fn_step, event_data, ea, open_overrides)
           else
             {da, ea}
           end
@@ -237,11 +277,13 @@ defmodule RSC.Interpreter do
              eb
              | raised_events: eb.raised_events ++ [done_ev],
                emitted_outputs: eb.emitted_outputs ++ ["done #{done_ev}"]
-           }}
+           }, act1}
         else
-          {db, eb}
+          {db, eb, act1}
         end
       end)
+
+    e3 = emit_parallel_done_events(entry_list, new_cfg, e3_entry, doc)
 
     {d4, e4} =
       Enum.reduce(default_hist_actions, {d3, e3}, fn {_h_qp, h_acts}, {d, e} ->
@@ -279,5 +321,121 @@ defmodule RSC.Interpreter do
   @spec active_local_leaves(t()) :: [String.t()]
   def active_local_leaves(%__MODULE__{doc: doc, config: cfg}) do
     Enum.map(cfg, &Map.fetch!(doc.nodes, &1).local_id)
+  end
+
+  defp emit_parallel_done_events(entry_list, cfg, %Effect{} = eff, doc) do
+    cfg_set = MapSet.new(cfg)
+
+    {eff_out, _seen_pars} =
+      Enum.reduce(entry_list, {eff, MapSet.new()}, fn qp, {e_acc, seen_pars} ->
+        node = Map.fetch!(doc.nodes, qp)
+
+        if node.kind == :final and node.parent_qpath != nil do
+          parent_node = Map.fetch!(doc.nodes, node.parent_qpath)
+          emit_for_parallel_ancestors(parent_node.parent_qpath, cfg_set, doc, e_acc, seen_pars)
+        else
+          {e_acc, seen_pars}
+        end
+      end)
+
+    eff_out
+  end
+
+  defp emit_for_parallel_ancestors(nil, _cfg_set, _doc, eff, seen_pars), do: {eff, seen_pars}
+
+  defp emit_for_parallel_ancestors(par_qp, cfg_set, doc, eff, seen_pars) do
+    par_node = Map.fetch!(doc.nodes, par_qp)
+
+    if par_node.kind == :parallel and par_node.children != [] and
+         Enum.all?(par_node.children, &in_final_state?(&1, cfg_set, doc)) do
+      {eff2, seen2} =
+        if MapSet.member?(seen_pars, par_qp) do
+          {eff, seen_pars}
+        else
+          done_ev = "done.state.#{par_node.local_id}"
+
+          {%{
+             eff
+             | raised_events: eff.raised_events ++ [done_ev],
+               emitted_outputs: eff.emitted_outputs ++ ["done #{done_ev}"]
+           }, MapSet.put(seen_pars, par_qp)}
+        end
+
+      emit_for_parallel_ancestors(par_node.parent_qpath, cfg_set, doc, eff2, seen2)
+    else
+      {eff, seen_pars}
+    end
+  end
+
+  defp make_in_fn_from_active(active_set, doc) do
+    active_locals =
+      Enum.reduce(active_set, MapSet.new(), fn qp, acc ->
+        MapSet.put(acc, Map.fetch!(doc.nodes, qp).local_id)
+      end)
+
+    fn name ->
+      MapSet.member?(active_set, name) or MapSet.member?(active_locals, name)
+    end
+  end
+
+  defp collect_initial_hist_actions(doc, entry_list, default_entry_states) do
+    roots =
+      doc.initial_resolved ++
+        Enum.flat_map(entry_list, fn qp ->
+          node = Map.fetch!(doc.nodes, qp)
+
+          if MapSet.member?(default_entry_states, qp) and node.initial_decl do
+            node.initial_decl.resolved_targets
+          else
+            []
+          end
+        end)
+
+    {acts, _vis} = collect_hist_actions_walk(roots, doc, [], MapSet.new())
+    acts
+  end
+
+  defp collect_hist_actions_walk([], _doc, acc, vis), do: {acc, vis}
+
+  defp collect_hist_actions_walk([qp | rest], doc, acc, vis) do
+    if MapSet.member?(vis, qp) do
+      collect_hist_actions_walk(rest, doc, acc, vis)
+    else
+      vis1 = MapSet.put(vis, qp)
+      node = Map.fetch!(doc.nodes, qp)
+
+      case node.kind do
+        :history ->
+          case node.transitions do
+            [def_t | _] ->
+              acc1 = if def_t.actions != [], do: acc ++ [{qp, def_t.actions}], else: acc
+              {acc2, vis2} = collect_hist_actions_walk(def_t.resolved_targets, doc, acc1, vis1)
+              collect_hist_actions_walk(rest, doc, acc2, vis2)
+
+            [] ->
+              collect_hist_actions_walk(rest, doc, acc, vis1)
+          end
+
+        _ ->
+          collect_hist_actions_walk(rest, doc, acc, vis1)
+      end
+    end
+  end
+
+  defp in_final_state?(state_qp, cfg_set, doc) do
+    node = Map.fetch!(doc.nodes, state_qp)
+
+    case node.kind do
+      :state ->
+        Enum.any?(node.children, fn ch ->
+          Map.fetch!(doc.nodes, ch).kind == :final and MapSet.member?(cfg_set, ch)
+        end)
+
+      :parallel ->
+        node.children != [] and Enum.all?(node.children, &in_final_state?(&1, cfg_set, doc))
+
+      _ ->
+        false
+    end
   end
 end

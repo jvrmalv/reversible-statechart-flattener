@@ -445,23 +445,36 @@ File.write!(
 IO.puts("  W1=#{w1_count}, W2=#{w2_count}, W3=#{w3_count}, H1=#{h1_count}")
 
 # 4. ablation_table_rsc.tsv (M4, M5, M7, M8)
-IO.puts("Computing history liveness ablation table...")
-abl_header = "short\treach_S\tours_S\tcoll\thist_factor\tf3p_S\tf3p_ratio\tf2\tf2_ratio"
+IO.puts("Computing history & data liveness ablation table (Full Product -> HP- -> + History Live -> + Data Live)...")
+abl_header = "short\treach_S\tours_S\tcoll\thist_factor\thist_only_S\thist_only_ratio\tf3p_S\tf3p_ratio\tf2\tf2_ratio"
 
 abl_rows =
   for sh <- ["M4", "M5", "M7", "M8"] do
     m = by_short[sh]
     states = m.fsm["states"]
     ours_s = length(states)
-    reach_s = states |> Enum.uniq_by(&{&1["config"], &1["data"]}) |> length()
+
+    # Compute Bases (distinct unpruned (C, D)) and Full Product from + History Live (use_data_liveness: false)
+    fsm_hist_only =
+      Compiler.compile(m.orig_doc, %Options{
+        use_liveness: true,
+        use_data_liveness: false,
+        include_ir_schema: false
+      })
+
+    hist_only_states = fsm_hist_only["states"]
+    hist_only_s = length(hist_only_states)
+    hist_only_ratio = Float.round(hist_only_s / ours_s, 2)
+
+    reach_s = hist_only_states |> Enum.uniq_by(&{&1["config"], &1["data"]}) |> length()
     hf = Float.round(ours_s / reach_s, 2)
 
-    histories = m.fsm["schema"]["histories"]
+    histories = fsm_hist_only["schema"]["histories"]
 
     dom_prod =
       Enum.reduce(histories, 1, fn h, prod ->
         observed =
-          states
+          hist_only_states
           |> Enum.map(&get_in(&1, ["history", h]))
           |> Enum.reject(&is_nil/1)
           |> Enum.uniq()
@@ -486,8 +499,8 @@ abl_rows =
           {">#{max_cap}", ">#{ratio_lb}"}
       end
 
-    IO.puts("  Ablation #{sh}: bases=#{reach_s} |Q|=#{ours_s} HP-=#{f3p_s_str} FP=#{fp}")
-    [sh, reach_s, ours_s, 0, hf, f3p_s_str, f3p_ratio_str, fp, f2_ratio] |> Enum.join("\t")
+    IO.puts("  Ablation #{sh}: bases=#{reach_s} +DataLive=#{ours_s} +HistLive=#{hist_only_s} HP-=#{f3p_s_str} FP=#{fp}")
+    [sh, reach_s, ours_s, 0, hf, hist_only_s, hist_only_ratio, f3p_s_str, f3p_ratio_str, fp, f2_ratio] |> Enum.join("\t")
   end
 
 File.write!(

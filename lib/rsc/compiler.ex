@@ -21,6 +21,7 @@ defmodule RSC.Compiler do
               include_cycle_ticks: true,
               include_data_advance: true,
               use_liveness: true,
+              use_data_liveness: true,
               include_ir_schema: true,
               max_states: 200_000
 
@@ -29,6 +30,7 @@ defmodule RSC.Compiler do
             include_cycle_ticks: boolean(),
             include_data_advance: boolean(),
             use_liveness: boolean(),
+            use_data_liveness: boolean(),
             include_ir_schema: boolean(),
             max_states: pos_integer()
           }
@@ -49,9 +51,11 @@ defmodule RSC.Compiler do
   def compile(%Doc{} = doc, %Options{} = opts) do
     dm = Domains.analyze(doc, opts.domain_overrides)
 
-    {live_map, all_histories} =
+    {live_map, all_histories, live_data_map} =
       if opts.use_liveness do
-        Liveness.compute(doc)
+        liveness_res = Liveness.compute_all(doc, dm)
+        ldata = if opts.use_data_liveness, do: liveness_res.live_data, else: :all
+        {liveness_res.live_history, liveness_res.all_histories, ldata}
       else
         all_h =
           doc.nodes
@@ -60,37 +64,74 @@ defmodule RSC.Compiler do
           |> Enum.sort_by(& &1.doc_order)
           |> Enum.map(& &1.qpath)
 
-        {:all, all_h}
+        {:all, all_h, :all}
       end
 
     all_histories_set = MapSet.new(all_histories)
+    all_guard_set = MapSet.new(dm.guard_vars)
 
     timer_events = find_scheduled_timer_events(doc)
     internal_raised = find_internal_raised_events(doc)
 
     # Initial state
-    {init_cfg, entry_list, default_entry_states} = Semantics.compute_initial_entry_set(doc)
-    in_fn_init = Semantics.make_in_fn(init_cfg, doc)
+    {init_cfg, _entry_list, default_entry_states} = Semantics.compute_initial_entry_set(doc)
+    init_entry_list =
+      init_cfg
+      |> Semantics.active_ancestors(doc)
+      |> Enum.sort_by(&Map.fetch!(doc.nodes, &1).doc_order)
 
-    {init_data_full, _eff} =
-      Enum.reduce(entry_list, {dm.initial_data, %Effect{}}, fn qp, {d, e} ->
+    init_hist_actions =
+      collect_initial_hist_actions(doc, init_entry_list, default_entry_states)
+
+    {init_data_full, init_eff0, _cur_active} =
+      Enum.reduce(init_entry_list, {dm.initial_data, %Effect{}, MapSet.new()}, fn qp, {d, e, act} ->
+        act1 = MapSet.put(act, qp)
+        in_fn_step = make_in_fn_from_active(act1, doc)
         node = Map.fetch!(doc.nodes, qp)
 
         {d1, e1} =
           Enum.reduce(node.onentry_blocks, {d, e}, fn blk, {dd, ee} ->
-            Semantics.execute_stmts(blk, dd, in_fn_init, :unknown, ee)
+            Semantics.execute_stmts(blk, dd, in_fn_step, :unknown, ee)
           end)
 
-        if MapSet.member?(default_entry_states, qp) and node.initial_decl &&
-             node.initial_decl.actions != [] do
-          Semantics.execute_stmts(node.initial_decl.actions, d1, in_fn_init, :unknown, e1)
+        {d2, e2} =
+          if MapSet.member?(default_entry_states, qp) and node.initial_decl &&
+               node.initial_decl.actions != [] do
+            Semantics.execute_stmts(node.initial_decl.actions, d1, in_fn_step, :unknown, e1)
+          else
+            {d1, e1}
+          end
+
+        if node.kind == :final and node.parent_qpath != nil do
+          parent_node = Map.fetch!(doc.nodes, node.parent_qpath)
+          done_ev = "done.state.#{parent_node.local_id}"
+
+          {d2,
+           %{
+             e2
+             | raised_events: e2.raised_events ++ [done_ev],
+               emitted_outputs: e2.emitted_outputs ++ ["done #{done_ev}"]
+           }, act1}
         else
-          {d1, e1}
+          {d2, e2, act1}
         end
       end)
 
+    in_fn_init = Semantics.make_in_fn(init_cfg, doc)
+
+    {init_data_full, init_eff1} =
+      Enum.reduce(init_hist_actions, {init_data_full, init_eff0}, fn {_h, h_acts}, {d, e} ->
+        Semantics.execute_stmts(h_acts, d, in_fn_init, :unknown, e)
+      end)
+
+    init_eff = emit_parallel_done_events(init_entry_list, init_cfg, init_eff1, doc)
+
+    init_live_data = live_data_keys_for(live_data_map, all_guard_set, init_cfg)
+
     init_guard_tuple =
-      Enum.map(dm.guard_vars, fn k ->
+      dm.guard_vars
+      |> Enum.filter(&MapSet.member?(init_live_data, &1))
+      |> Enum.map(fn k ->
         val = Map.get(init_data_full, k, Map.get(dm.initial_data, k))
         {k, snap_to_domain(val, Map.fetch!(dm.domains, k))}
       end)
@@ -118,6 +159,8 @@ defmodule RSC.Compiler do
       live_map: live_map,
       all_histories: all_histories,
       all_histories_set: all_histories_set,
+      live_data_map: live_data_map,
+      all_guard_set: all_guard_set,
       timer_events: timer_events,
       internal_raised: internal_raised,
       opts: opts,
@@ -142,6 +185,7 @@ defmodule RSC.Compiler do
 
     schema =
       build_schema(doc, dm, all_histories, opts)
+      |> Map.put("initial_raised", init_eff.raised_events)
       |> Map.put("reachability_stats", %{
         "reachable_states" => length(sorted_states),
         "total_transitions" => Enum.reduce(sorted_states, 0, &(&2 + length(&1["transitions"]))),
@@ -172,7 +216,7 @@ defmodule RSC.Compiler do
         st = %{st | queue: rest_q}
 
         # Precompute/fetch candidate events for cur_cfg
-        {cand_events, st} = get_cfg_events(cur_cfg, st, ctx.doc)
+        {cand_events, st} = get_cfg_events(cur_cfg, st, ctx.doc, ctx.internal_raised)
 
         # 1. Targeted eventless transitions (_auto)
         {trs_acc, seen_inps, st} =
@@ -289,9 +333,9 @@ defmodule RSC.Compiler do
             |> Enum.sort()
             |> Enum.reduce({trs_acc, seen_inps, st}, fn wv, {ta, si, s_acc} ->
               dom = Map.fetch!(ctx.dm.domains, wv)
-              cur_val = Map.fetch!(cur_data, wv)
+              cur_val = Map.get(cur_data, wv)
 
-              if length(dom) <= 1 or cur_val not in dom do
+              if length(dom) <= 1 or not Map.has_key?(cur_data, wv) or cur_val not in dom do
                 {ta, si, s_acc}
               else
                 idx = Enum.find_index(dom, &(&1 == cur_val))
@@ -301,7 +345,7 @@ defmodule RSC.Compiler do
                   {ta, si, s_acc}
                 else
                   next_data = Map.put(cur_data, wv, next_val)
-                  next_guard_tuple = Enum.map(ctx.dm.guard_vars, &{&1, Map.fetch!(next_data, &1)})
+                  next_guard_tuple = Enum.map(cur_guard_tuple, fn {k, _} -> {k, Map.fetch!(next_data, k)} end)
                   dst_key = {cur_cfg, next_guard_tuple, cur_live_hist}
                   {dst_id, s_acc2} = ensure_state(dst_key, s_acc, ctx)
                   lbl = "time.advance.#{wv}"
@@ -425,15 +469,20 @@ defmodule RSC.Compiler do
       end
 
     work_data = Map.merge(ctx.display_unknowns, src_data)
+    active_pre = Semantics.active_ancestors(src_cfg, doc)
 
-    # 1. onexit
-    {d1, e1} =
-      Enum.reduce(ordered_exits, {work_data, %Effect{}}, fn qp, {d, e} ->
+    # 1. onexit (remove each state from active configuration after its onexit runs)
+    {d1, e1, active_after_exit} =
+      Enum.reduce(ordered_exits, {work_data, %Effect{}, active_pre}, fn qp, {d, e, act} ->
+        in_fn_step = make_in_fn_from_active(act, doc)
         node = Map.fetch!(doc.nodes, qp)
 
-        Enum.reduce(node.onexit_blocks, {d, e}, fn blk, {dd, ee} ->
-          Semantics.execute_stmts(blk, dd, in_fn_pre, event_data, ee)
-        end)
+        {da, ea} =
+          Enum.reduce(node.onexit_blocks, {d, e}, fn blk, {dd, ee} ->
+            Semantics.execute_stmts(blk, dd, in_fn_step, event_data, ee)
+          end)
+
+        {da, ea, MapSet.delete(act, qp)}
       end)
 
     # 2. transition actions
@@ -459,19 +508,21 @@ defmodule RSC.Compiler do
 
     branch_dicts =
       Enum.flat_map(pre_branches, fn {pre_lbl, pre_d} ->
-        {d3, e3} =
-          Enum.reduce(entry_list, {pre_d, e2}, fn qp, {d, e} ->
+        {d3, e3_entry, _active_post} =
+          Enum.reduce(entry_list, {pre_d, e2, active_after_exit}, fn qp, {d, e, act} ->
+            act1 = MapSet.put(act, qp)
+            in_fn_step = make_in_fn_from_active(act1, doc)
             node = Map.fetch!(doc.nodes, qp)
 
             {da, ea} =
               Enum.reduce(node.onentry_blocks, {d, e}, fn blk, {dd, ee} ->
-                Semantics.execute_stmts(blk, dd, in_fn_post, event_data, ee)
+                Semantics.execute_stmts(blk, dd, in_fn_step, event_data, ee)
               end)
 
             {db, eb} =
               if MapSet.member?(default_entry_states, qp) and node.initial_decl &&
                    node.initial_decl.actions != [] do
-                Semantics.execute_stmts(node.initial_decl.actions, da, in_fn_post, event_data, ea)
+                Semantics.execute_stmts(node.initial_decl.actions, da, in_fn_step, event_data, ea)
               else
                 {da, ea}
               end
@@ -485,11 +536,13 @@ defmodule RSC.Compiler do
                  eb
                  | raised_events: eb.raised_events ++ [done_ev],
                    emitted_outputs: eb.emitted_outputs ++ ["done #{done_ev}"]
-               }}
+               }, act1}
             else
-              {db, eb}
+              {db, eb, act1}
             end
           end)
+
+        e3 = emit_parallel_done_events(entry_list, new_cfg, e3_entry, doc)
 
         {d4, eff} =
           Enum.reduce(default_hist_actions, {d3, e3}, fn {_h, h_acts}, {d, e} ->
@@ -512,9 +565,12 @@ defmodule RSC.Compiler do
 
     new_live_hist = project_live_history(new_hist_full, target_live_keys)
 
+    target_live_data = live_data_keys_for(ctx.live_data_map, ctx.all_guard_set, new_cfg)
+    live_guard_vars = Enum.filter(dm.guard_vars, &MapSet.member?(target_live_data, &1))
+
     Enum.reduce(branch_dicts, {trs_acc, seen_inps, st}, fn {lbl, d_map, eff}, {ta, si, s_acc} ->
       next_guard_tuple =
-        Enum.map(dm.guard_vars, fn k ->
+        Enum.map(live_guard_vars, fn k ->
           {k, snap_to_domain(Map.fetch!(d_map, k), Map.fetch!(dm.domains, k))}
         end)
 
@@ -618,10 +674,10 @@ defmodule RSC.Compiler do
   defp maybe_put_map(m, _k, nil), do: m
   defp maybe_put_map(m, k, v), do: Map.put(m, k, v)
 
-  defp get_cfg_events(cfg, st, doc) do
+  defp get_cfg_events(cfg, st, doc, internal_raised) do
     case Map.get(st.cfg_events_cache, cfg) do
       nil ->
-        ev_names = collect_event_descriptors_at_cfg(cfg, doc)
+        ev_names = collect_event_descriptors_at_cfg(cfg, doc, internal_raised)
 
         res =
           Enum.map(ev_names, fn ev ->
@@ -656,7 +712,7 @@ defmodule RSC.Compiler do
 
   defp stmt_uses_event_data?(_), do: false
 
-  defp collect_event_descriptors_at_cfg(cfg, doc) do
+  defp collect_event_descriptors_at_cfg(cfg, doc, internal_raised) do
     {evs, seen} =
       Enum.reduce(cfg, {[], MapSet.new()}, fn leaf, acc ->
         Enum.reduce(IR.ancestors_of(doc, leaf), acc, fn anc, acc2 ->
@@ -676,24 +732,77 @@ defmodule RSC.Compiler do
         end)
       end)
 
-    {evs_final, _} =
+    cfg_set = MapSet.new(cfg)
+
+    {evs_done, seen_done} =
       Enum.reduce(cfg, {evs, seen}, fn leaf, {el, ss} ->
         node = Map.fetch!(doc.nodes, leaf)
 
         if node.kind == :final and node.parent_qpath != nil do
-          done_ev = "done.state.#{Map.fetch!(doc.nodes, node.parent_qpath).local_id}"
+          parent_node = Map.fetch!(doc.nodes, node.parent_qpath)
+          done_ev = "done.state.#{parent_node.local_id}"
 
-          if MapSet.member?(ss, done_ev) do
-            {el, ss}
-          else
-            {el ++ [done_ev], MapSet.put(ss, done_ev)}
-          end
+          {el1, ss1} =
+            if MapSet.member?(ss, done_ev) do
+              {el, ss}
+            else
+              {el ++ [done_ev], MapSet.put(ss, done_ev)}
+            end
+
+          add_parallel_done_descriptors(parent_node.parent_qpath, cfg_set, doc, el1, ss1)
         else
           {el, ss}
         end
       end)
 
+    {evs_final, _} =
+      internal_raised
+      |> MapSet.to_list()
+      |> Enum.sort()
+      |> Enum.reduce({evs_done, seen_done}, fn ev, {el, ss} ->
+        if MapSet.member?(ss, ev) do
+          {el, ss}
+        else
+          matched? =
+            Enum.any?(cfg, fn leaf ->
+              Enum.any?(IR.ancestors_of(doc, leaf), fn anc ->
+                Enum.any?(Map.fetch!(doc.nodes, anc).transitions, fn t ->
+                  not is_nil(t.event) and Semantics.event_matches?(t.event, ev)
+                end)
+              end)
+            end)
+
+          if matched? do
+            {el ++ [ev], MapSet.put(ss, ev)}
+          else
+            {el, ss}
+          end
+        end
+      end)
+
     evs_final
+  end
+
+  defp add_parallel_done_descriptors(nil, _cfg_set, _doc, el, ss), do: {el, ss}
+
+  defp add_parallel_done_descriptors(par_qp, cfg_set, doc, el, ss) do
+    par_node = Map.fetch!(doc.nodes, par_qp)
+
+    if par_node.kind == :parallel and par_node.children != [] and
+         Enum.all?(par_node.children, &in_final_state?(&1, cfg_set, doc)) do
+      done_ev = "done.state.#{par_node.local_id}"
+
+      {el1, ss1} =
+        if MapSet.member?(ss, done_ev) do
+          {el, ss}
+        else
+          {el ++ [done_ev], MapSet.put(ss, done_ev)}
+        end
+
+      add_parallel_done_descriptors(par_node.parent_qpath, cfg_set, doc, el1, ss1)
+    else
+      {el, ss}
+    end
   end
 
   defp find_scheduled_timer_events(doc) do
@@ -722,11 +831,142 @@ defmodule RSC.Compiler do
 
     Enum.reduce(Map.values(doc.nodes), s1, fn node, acc ->
       if node.kind == :final and node.parent_qpath != nil do
-        MapSet.put(acc, "done.state.#{Map.fetch!(doc.nodes, node.parent_qpath).local_id}")
+        parent_node = Map.fetch!(doc.nodes, node.parent_qpath)
+        acc1 = MapSet.put(acc, "done.state.#{parent_node.local_id}")
+        add_parallel_ancestors_done(parent_node.parent_qpath, doc, acc1)
       else
         acc
       end
     end)
+  end
+
+  defp add_parallel_ancestors_done(nil, _doc, acc), do: acc
+
+  defp add_parallel_ancestors_done(qp, doc, acc) do
+    node = Map.fetch!(doc.nodes, qp)
+
+    if node.kind == :parallel do
+      acc1 = MapSet.put(acc, "done.state.#{node.local_id}")
+      add_parallel_ancestors_done(node.parent_qpath, doc, acc1)
+    else
+      acc
+    end
+  end
+
+  defp emit_parallel_done_events(entry_list, cfg, %Effect{} = eff, doc) do
+    cfg_set = MapSet.new(cfg)
+
+    {eff_out, _seen_pars} =
+      Enum.reduce(entry_list, {eff, MapSet.new()}, fn qp, {e_acc, seen_pars} ->
+        node = Map.fetch!(doc.nodes, qp)
+
+        if node.kind == :final and node.parent_qpath != nil do
+          parent_node = Map.fetch!(doc.nodes, node.parent_qpath)
+          emit_for_parallel_ancestors(parent_node.parent_qpath, cfg_set, doc, e_acc, seen_pars)
+        else
+          {e_acc, seen_pars}
+        end
+      end)
+
+    eff_out
+  end
+
+  defp emit_for_parallel_ancestors(nil, _cfg_set, _doc, eff, seen_pars), do: {eff, seen_pars}
+
+  defp emit_for_parallel_ancestors(par_qp, cfg_set, doc, eff, seen_pars) do
+    par_node = Map.fetch!(doc.nodes, par_qp)
+
+    if par_node.kind == :parallel and par_node.children != [] and
+         Enum.all?(par_node.children, &in_final_state?(&1, cfg_set, doc)) do
+      {eff2, seen2} =
+        if MapSet.member?(seen_pars, par_qp) do
+          {eff, seen_pars}
+        else
+          done_ev = "done.state.#{par_node.local_id}"
+
+          {%{
+             eff
+             | raised_events: eff.raised_events ++ [done_ev],
+               emitted_outputs: eff.emitted_outputs ++ ["done #{done_ev}"]
+           }, MapSet.put(seen_pars, par_qp)}
+        end
+
+      emit_for_parallel_ancestors(par_node.parent_qpath, cfg_set, doc, eff2, seen2)
+    else
+      {eff, seen_pars}
+    end
+  end
+
+  defp make_in_fn_from_active(active_set, doc) do
+    active_locals =
+      Enum.reduce(active_set, MapSet.new(), fn qp, acc ->
+        MapSet.put(acc, Map.fetch!(doc.nodes, qp).local_id)
+      end)
+
+    fn name ->
+      MapSet.member?(active_set, name) or MapSet.member?(active_locals, name)
+    end
+  end
+
+  defp collect_initial_hist_actions(doc, entry_list, default_entry_states) do
+    roots =
+      doc.initial_resolved ++
+        Enum.flat_map(entry_list, fn qp ->
+          node = Map.fetch!(doc.nodes, qp)
+
+          if MapSet.member?(default_entry_states, qp) and node.initial_decl do
+            node.initial_decl.resolved_targets
+          else
+            []
+          end
+        end)
+
+    {acts, _vis} = collect_hist_actions_walk(roots, doc, [], MapSet.new())
+    acts
+  end
+
+  defp collect_hist_actions_walk([], _doc, acc, vis), do: {acc, vis}
+
+  defp collect_hist_actions_walk([qp | rest], doc, acc, vis) do
+    if MapSet.member?(vis, qp) do
+      collect_hist_actions_walk(rest, doc, acc, vis)
+    else
+      vis1 = MapSet.put(vis, qp)
+      node = Map.fetch!(doc.nodes, qp)
+
+      case node.kind do
+        :history ->
+          case node.transitions do
+            [def_t | _] ->
+              acc1 = if def_t.actions != [], do: acc ++ [{qp, def_t.actions}], else: acc
+              {acc2, vis2} = collect_hist_actions_walk(def_t.resolved_targets, doc, acc1, vis1)
+              collect_hist_actions_walk(rest, doc, acc2, vis2)
+
+            [] ->
+              collect_hist_actions_walk(rest, doc, acc, vis1)
+          end
+
+        _ ->
+          collect_hist_actions_walk(rest, doc, acc, vis1)
+      end
+    end
+  end
+
+  defp in_final_state?(state_qp, cfg_set, doc) do
+    node = Map.fetch!(doc.nodes, state_qp)
+
+    case node.kind do
+      :state ->
+        Enum.any?(node.children, fn ch ->
+          Map.fetch!(doc.nodes, ch).kind == :final and MapSet.member?(cfg_set, ch)
+        end)
+
+      :parallel ->
+        node.children != [] and Enum.all?(node.children, &in_final_state?(&1, cfg_set, doc))
+
+      _ ->
+        false
+    end
   end
 
   defp scan_raised(stmts, acc) do
@@ -769,6 +1009,18 @@ defmodule RSC.Compiler do
 
       :error ->
         raise "Reachable configuration #{inspect(cfg)} missing from Liveness control-configuration graph"
+    end
+  end
+
+  defp live_data_keys_for(:all, all_guard_set, _cfg), do: all_guard_set
+
+  defp live_data_keys_for(live_data_map, _all_guard_set, cfg) do
+    case Map.fetch(live_data_map, cfg) do
+      {:ok, keys} ->
+        keys
+
+      :error ->
+        raise "Reachable configuration #{inspect(cfg)} missing from Liveness data-liveness graph"
     end
   end
 

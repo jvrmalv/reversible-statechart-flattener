@@ -1,0 +1,1947 @@
+{
+  "source_base_url": "https://www.w3.org/Voice/2013/scxml-irp/",
+  "manifest_sha256": "5974da27031fbe0deacf1101028a9afaaf1757d50b4c4b89ce514ef07310a73e",
+  "conf_ecma_xsl_sha256": "f93de8fb0a72e53419997075d053f75d49152a973c28b45e3ad576745fb372aa",
+  "total_manifest_tests": 202,
+  "included_count": 39,
+  "excluded_count": 163,
+  "included": [
+    {
+      "test_id": "test355",
+      "assert_id": "355",
+      "specnum": "3.2",
+      "category": "hierarchy",
+      "category_label": "Hierarchy & Initial",
+      "uri": "355/test355.txml",
+      "scxml_file": "test355.scxml",
+      "sha256_txml": "ea0c10c389365eeccc99eea293e88a575b6d7d52a9a563a29ff99007a10be3f7",
+      "sha256_scxml": "e32d8af96755a5e3f7db9e4189cd81613fbceb6d3ec3b960cd83edc091eb50db",
+      "description": "At system initialization time, if the 'initial' attribute is not present, the Processor MUST enter the first state in document order."
+    },
+    {
+      "test_id": "test576",
+      "assert_id": "576",
+      "specnum": "3.2",
+      "category": "hierarchy",
+      "category_label": "Hierarchy & Initial",
+      "uri": "576/test576.txml",
+      "scxml_file": "test576.scxml",
+      "sha256_txml": "97789e0b6fcba428cfc758dbff4e33d34910db57b2f129cc84178aa999e5dd04",
+      "sha256_scxml": "a89e36fac5dc2e5314151690127a226b0eff7ca1ec3a4b73f990c564ff06b9e6",
+      "description": "At system initialization time, the SCXML Processor MUST enter the states specified by the 'initial' attribute, if it is present."
+    },
+    {
+      "test_id": "test364",
+      "assert_id": "364",
+      "specnum": "3.3",
+      "category": "hierarchy",
+      "category_label": "Hierarchy & Initial",
+      "uri": "364/test364.txml",
+      "scxml_file": "test364.scxml",
+      "sha256_txml": "0f92caa2fe1be27fb53b10b3214a6f21d68e7b154c0e1147058bcdbf64188629",
+      "sha256_scxml": "831437940c6cc04cf41318db76e7364e6b7139a32ff78a5c64c89c1cee6adfe4",
+      "description": "Definition: The default initial state(s) of a compound state are those specified by the 'initial' attribute or initial element, if either is present. Otherwise it is the state's first child state in document order. If a compound state is entered either as an initial state or as the target of a transition (i.e. and no descendent of it is specified), then the SCXML Processor MUST enter the default initial state(s) after it enters the parent state."
+    },
+    {
+      "test_id": "test372",
+      "assert_id": "372",
+      "specnum": "3.7",
+      "category": "final",
+      "category_label": "Final & Done",
+      "uri": "372/test372.txml",
+      "scxml_file": "test372.scxml",
+      "sha256_txml": "401041fa748852653254b84e1734866e878fe80a85fef4bf75827cbf823b3333",
+      "sha256_scxml": "54bbc3ea37cb25f3815bb3f03ca6b2482839d15d0a8d25abd54884f49907fdca",
+      "description": "When the state machine enters the final child of a state element, the SCXML processor MUST generate the event done.state.id after completion of the onentry elements, where id is the id of the parent state."
+    },
+    {
+      "test_id": "test570",
+      "assert_id": "570",
+      "specnum": "3.7",
+      "category": "final",
+      "category_label": "Final & Done",
+      "uri": "570/test570.txml",
+      "scxml_file": "test570.scxml",
+      "sha256_txml": "0cbc33433411fce12f39c784b92c3ab6c507558a75eb43ab8e8410e1fdfd3951",
+      "sha256_scxml": "37c3de05ab3aa4cacd8ad059910a7626f2411962311487cef37d3b7f5b27d6c9",
+      "description": "Immediately after generating done.state.id upon entering a final child of state, if the parent state is a child of a parallel element, and all of the parallel's other children are also in final states, the Processor MUST generate the event done.state.id where id is the id of the parallel element."
+    },
+    {
+      "test_id": "test375",
+      "assert_id": "375",
+      "specnum": "3.8",
+      "category": "onentry_onexit",
+      "category_label": "Entry & Exit",
+      "uri": "375/test375.txml",
+      "scxml_file": "test375.scxml",
+      "sha256_txml": "f19245805203f46357a88c184d6494bcd2f42c1c6c10219379709d90395796f6",
+      "sha256_scxml": "6f752c2723e82957ec758167c12d0ff9c5c3eb248e19077c6b717533502744d9",
+      "description": "The SCXML processor MUST execute the onentry handlers of a state in document order when the state is entered."
+    },
+    {
+      "test_id": "test377",
+      "assert_id": "377",
+      "specnum": "3.9",
+      "category": "onentry_onexit",
+      "category_label": "Entry & Exit",
+      "uri": "377/test377.txml",
+      "scxml_file": "test377.scxml",
+      "sha256_txml": "be7cfd69f1b253d521200f247850474c39dd645b2c978733c8116aad989d4d07",
+      "sha256_scxml": "85e287eaade57b570f41708b6121a5bd7830eb6571bc436a718d5185c5b54999",
+      "description": "The SCXML processor MUST execute the onexit handlers of a state in document order when the state is exited."
+    },
+    {
+      "test_id": "test387",
+      "assert_id": "387",
+      "specnum": "3.10",
+      "category": "history",
+      "category_label": "History",
+      "uri": "387/test387.txml",
+      "scxml_file": "test387.scxml",
+      "sha256_txml": "c920a346853d5132aa845b9ea101be289a7a6f66475180ea8be120d9344bcf7f",
+      "sha256_scxml": "10e4d0bc8add703adaac0f54adbb6c6a0acf73799434e2cfced3d5dacbf67885",
+      "description": "Before the parent state has been visited for the first time, if a transition is executed that takes the history state as its target, the SCXML processor MUST behave as if the transition had taken the default stored state configuration as its target."
+    },
+    {
+      "test_id": "test580",
+      "assert_id": "580",
+      "specnum": "3.10",
+      "category": "history",
+      "category_label": "History",
+      "uri": "580/test580.txml",
+      "scxml_file": "test580.scxml",
+      "sha256_txml": "affc4e53e3fa42d12089d87870a931a92486bfdc5f5b8073cbe1f9e5e4b5f8cd",
+      "sha256_scxml": "dbb122043e8ffe3031b8952ab5f992e321adba90fd517890e239554ecf82c8d6",
+      "description": "It follows from the semantics of history states that they never end up in the state configuration"
+    },
+    {
+      "test_id": "test388",
+      "assert_id": "388",
+      "specnum": "3.10",
+      "category": "history",
+      "category_label": "History",
+      "uri": "388/test388.txml",
+      "scxml_file": "test388.scxml",
+      "sha256_txml": "29629f44cf3769c2957132e0a24e6a6ecff7ef62e106ccebee47f933805d3f29",
+      "sha256_scxml": "7fc9f14d7f5b7807edc9897ff50b7ddf5208b6fa2a5cd05a435e230b1e006f90",
+      "description": "After the parent state has been visited for the first time, if a transition is executed that takes the history state as its target, the SCXML processor MUST behave as if the transition had taken the stored state configuration as its target."
+    },
+    {
+      "test_id": "test399",
+      "assert_id": "399",
+      "specnum": "3.12",
+      "category": "lcca_transitions",
+      "category_label": "LCCA & Transitions",
+      "uri": "399/test399.txml",
+      "scxml_file": "test399.scxml",
+      "sha256_txml": "174f5e3c67c204afa47d67d77ed45166064c7684ff0de5d23aa8121aac9e6b3d",
+      "sha256_scxml": "861f9c1bc5179746118c6265aa9259e0ee5197f2b152e3beb284ba597fff57cd",
+      "description": "[Definition: A transition matches an event if at least one of its event descriptors matches the event's name. ] [Definition: An event descriptor matches an event name if its string of tokens is an exact match or a prefix of the set of tokens in the event's name. In all cases, the token matching is case sensitive. ]"
+    },
+    {
+      "test_id": "test403a",
+      "assert_id": "403",
+      "specnum": "3.13",
+      "category": "lcca_transitions",
+      "category_label": "LCCA & Transitions",
+      "uri": "403/test403a.txml",
+      "scxml_file": "test403a.scxml",
+      "sha256_txml": "2d7e031e8806d857ddd68d56800734a4fad01040e737f4f6261cb17d4f0421d4",
+      "sha256_scxml": "7eca6d368c25c7b0e2cc00b0baff2c720309366665948a27cd71fa2335928354",
+      "description": "To execute a microstep, the SCXML Processor MUST execute the transitions in the corresponding optimal enabled transition set, where the optimal transition set enabled by event E in state configuration C is the largest set of transitions such that a) each transition in the set is optimally enabled by E in an atomic state in C b) no transition conflicts with another transition in the set c) there is no optimally enabled transition outside the set that has a higher priority than some member of the set."
+    },
+    {
+      "test_id": "test403b",
+      "assert_id": "403",
+      "specnum": "3.13",
+      "category": "lcca_transitions",
+      "category_label": "LCCA & Transitions",
+      "uri": "403/test403b.txml",
+      "scxml_file": "test403b.scxml",
+      "sha256_txml": "cc63512c5f18907c2de0199742c74166d6e8ef8f89a0167ab31128f3187624e0",
+      "sha256_scxml": "eb59e60eb7583b508731422d70fdc2ba9ad3146450d9a0b72e8e7ecf4237380e",
+      "description": "To execute a microstep, the SCXML Processor MUST execute the transitions in the corresponding optimal enabled transition set, where the optimal transition set enabled by event E in state configuration C is the largest set of transitions such that a) each transition in the set is optimally enabled by E in an atomic state in C b) no transition conflicts with another transition in the set c) there is no optimally enabled transition outside the set that has a higher priority than some member of the set."
+    },
+    {
+      "test_id": "test403c",
+      "assert_id": "403",
+      "specnum": "3.13",
+      "category": "lcca_transitions",
+      "category_label": "LCCA & Transitions",
+      "uri": "403/test403c.txml",
+      "scxml_file": "test403c.scxml",
+      "sha256_txml": "24ea2011eb60435431903c6091b4d29800a9f73b9ce7614c599b68106c5f80fd",
+      "sha256_scxml": "208e178606474e94569a764c11a8c3f99ef0b3d88a904c3d827d73eda15e2986",
+      "description": "To execute a microstep, the SCXML Processor MUST execute the transitions in the corresponding optimal enabled transition set, where the optimal transition set enabled by event E in state configuration C is the largest set of transitions such that a) each transition in the set is optimally enabled by E in an atomic state in C b) no transition conflicts with another transition in the set c) there is no optimally enabled transition outside the set that has a higher priority than some member of the set."
+    },
+    {
+      "test_id": "test404",
+      "assert_id": "404",
+      "specnum": "3.13",
+      "category": "lcca_transitions",
+      "category_label": "LCCA & Transitions",
+      "uri": "404/test404.txml",
+      "scxml_file": "test404.scxml",
+      "sha256_txml": "7f389ecfa10642df234553067c06c75042518967ca66d8aff4f9b57aebbc16ae",
+      "sha256_scxml": "57562763861f4c92034a880b09a5f8c7f069105123f3301f576c0d1bbc5348fe",
+      "description": "To execute a set of transitions, the SCXML Processor MUST first exit all the states in the transitions' exit set in exit order."
+    },
+    {
+      "test_id": "test405",
+      "assert_id": "405",
+      "specnum": "3.13",
+      "category": "lcca_transitions",
+      "category_label": "LCCA & Transitions",
+      "uri": "405/test405.txml",
+      "scxml_file": "test405.scxml",
+      "sha256_txml": "87531552a8e4ac6f7a1899a2f8b7fc5b5a9d5386f48f833995a0db2087e49a87",
+      "sha256_scxml": "82490e7696fdba553ca19ce3b3457a21ea0f04ee30ef727260f38ecfdc0e23e4",
+      "description": "[the SCXML Processor executing a set of transitions] MUST then [after the onexits] execute the executable content contained in the transitions in document order."
+    },
+    {
+      "test_id": "test406",
+      "assert_id": "406",
+      "specnum": "3.13",
+      "category": "lcca_transitions",
+      "category_label": "LCCA & Transitions",
+      "uri": "406/test406.txml",
+      "scxml_file": "test406.scxml",
+      "sha256_txml": "bc50544eb56efd02325602d979c5d386696b76c4d744db45ea8ccd719d167227",
+      "sha256_scxml": "0cfdbe07568982e2dbfd9121a2bbd00ef6f0ed53f569efc15394e7461675cdd6",
+      "description": "[the SCXML Processor executing a set of transitions] MUST then [after the exits and the transitions] enter the states in the transitions' entry set in entry order."
+    },
+    {
+      "test_id": "test407",
+      "assert_id": "407",
+      "specnum": "3.13",
+      "category": "onentry_onexit",
+      "category_label": "Entry & Exit",
+      "uri": "407/test407.txml",
+      "scxml_file": "test407.scxml",
+      "sha256_txml": "6ef20daba1e61a1cf48f5caf9b8bd71a7c8c23f6a2869f1b81698d37398d1ee7",
+      "sha256_scxml": "49ea041d3c2e258cd977f773599d9bdaf967af53517ca424061672eeebe62fef",
+      "description": "To exit a state, the SCXML Processor MUST execute the executable content in the state's onexit handler."
+    },
+    {
+      "test_id": "test409",
+      "assert_id": "409",
+      "specnum": "3.13",
+      "category": "onentry_onexit",
+      "category_label": "Entry & Exit",
+      "uri": "409/test409.txml",
+      "scxml_file": "test409.scxml",
+      "sha256_txml": "8627e43f06618c43e976e691a0c1467313cabc6ab6cf98f10053620fb6cdb944",
+      "sha256_scxml": "813915d59421ed089bc5bdcbf52605ed7032323ce5c3829a470bfa53b881bdc0",
+      "description": "Finally [after the onexits and canceling the invocations], the Processor MUST remove the state from the active state's list."
+    },
+    {
+      "test_id": "test411",
+      "assert_id": "411",
+      "specnum": "3.13",
+      "category": "onentry_onexit",
+      "category_label": "Entry & Exit",
+      "uri": "411/test411.txml",
+      "scxml_file": "test411.scxml",
+      "sha256_txml": "3703d4e4a82d13ca263ecf959534ecbb9b40e24d805052094d89c5391d973b19",
+      "sha256_scxml": "2c7e5bf2ff085e40dae520545246bac981c858975f8f60a2c750a50dd38ab1ff",
+      "description": "To enter a state, the SCXML Processor MUST add the state to the active state's list. Then it MUST execute the executable content in the state's onentry handler."
+    },
+    {
+      "test_id": "test412",
+      "assert_id": "412",
+      "specnum": "3.13",
+      "category": "hierarchy",
+      "category_label": "Hierarchy & Initial",
+      "uri": "412/test412.txml",
+      "scxml_file": "test412.scxml",
+      "sha256_txml": "d7a51a2b12eecf3f1938fecd325fb7d24aa7832ad7df2e33e5e09b1a7fdf9d98",
+      "sha256_scxml": "8fa2b5776abab737440504fbf28ce19294267ac8aa89e961e6048ec97c93bb16",
+      "description": "If the state is a default entry state and has an initial child, the SCXML Processor MUST then [after doing the active state add and the onentry handlers] execute the executable content in the initial child's transition."
+    },
+    {
+      "test_id": "test413",
+      "assert_id": "413",
+      "specnum": "3.13",
+      "category": "hierarchy",
+      "category_label": "Hierarchy & Initial",
+      "uri": "413/test413.txml",
+      "scxml_file": "test413.scxml",
+      "sha256_txml": "a31f5eefc251aae89e297477937de2959d6b9b02f729156ac48fe302250206d0",
+      "sha256_scxml": "b7dfd7d4fcc766199ac54826c339c7494d9a963a74abeb727a60cc6638ca5fef",
+      "description": "At startup, the SCXML Processor MUST place the state machine in the configuration specified by the 'initial' attribute of the scxml element."
+    },
+    {
+      "test_id": "test416",
+      "assert_id": "416",
+      "specnum": "3.13",
+      "category": "final",
+      "category_label": "Final & Done",
+      "uri": "416/test416.txml",
+      "scxml_file": "test416.scxml",
+      "sha256_txml": "89dbaa19eb1fa9abd7485426ec5ff9cd248a7f2bc53c4a7a7ee22778e5e1e38c",
+      "sha256_scxml": "cdeff215bf049fb0690889bb83c55240aef333f8a486b677021b69eec6f48584",
+      "description": "If it [the SCXML processor] has entered a final state that is a child of a compound state [during the last microstep], it MUST generate the event done.state.id, where id is the id of the compound state."
+    },
+    {
+      "test_id": "test417",
+      "assert_id": "417",
+      "specnum": "3.13",
+      "category": "final",
+      "category_label": "Final & Done",
+      "uri": "417/test417.txml",
+      "scxml_file": "test417.scxml",
+      "sha256_txml": "f7adc03742d32a3984fc9a0837698811b65d7f80439ef81250aef3d2409ee9e7",
+      "sha256_scxml": "ab7ed5f6d4886f1d35aa1ac2985e9a61917412a1ea40e1d9cf9e1b4ff24f1463",
+      "description": "If the compound state [which has the final element that we entered this microstep] is itself the child of a parallel element, and all the parallel element's other children are in final states, the Processor MUST generate the event done.state.id, where id is the id of the parallel element."
+    },
+    {
+      "test_id": "test419",
+      "assert_id": "419",
+      "specnum": "3.13",
+      "category": "lcca_transitions",
+      "category_label": "LCCA & Transitions",
+      "uri": "419/test419.txml",
+      "scxml_file": "test419.scxml",
+      "sha256_txml": "c5fc778749bcc53101ac320a4bb129548d543a91d1a009ae185348441eca4e76",
+      "sha256_scxml": "b42b3ab7cd01032d04453096cb3fafda31f23f3f224b8bc97408e30ae63ae5b4",
+      "description": "After checking the state configuration, the Processor MUST select the optimal transition set enabled by NULL in the current configuration. If the [optimal transition] set [enabled by NULL in the current configuration] is not empty, it [the SCXML Processor] MUST execute it [the set] as a microstep."
+    },
+    {
+      "test_id": "test503",
+      "assert_id": "503",
+      "specnum": "3.13",
+      "category": "lcca_transitions",
+      "category_label": "LCCA & Transitions",
+      "uri": "503/test503.txml",
+      "scxml_file": "test503.scxml",
+      "sha256_txml": "a20b3a03c6ef2174d26c1bb2797f8ae06a2e48490978199e0af1fad0116a4b57",
+      "sha256_scxml": "395369cde3b4aab4f3169ca4a70edef883ee49464431f210ce5585e50e59ce6c",
+      "description": "If the transition does not contain a 'target', its exit set is empty."
+    },
+    {
+      "test_id": "test504",
+      "assert_id": "504",
+      "specnum": "3.13",
+      "category": "lcca_transitions",
+      "category_label": "LCCA & Transitions",
+      "uri": "504/test504.txml",
+      "scxml_file": "test504.scxml",
+      "sha256_txml": "2d3d390e1c6e5349095d3ffb2cfdaf0967f8c96184cd99514b4a1c3b7a918e81",
+      "sha256_scxml": "cf2df9ef1c638296530e5933b5b3349d3c349e1cc1cf756c1c0ecd25a07179ab",
+      "description": "if [a transition's] 'type' is \"external\", its exit set consists of all active states that are proper descendents of the Least Common Compound Ancestor (LCCA) of the source and target states."
+    },
+    {
+      "test_id": "test505",
+      "assert_id": "505",
+      "specnum": "3.13",
+      "category": "lcca_transitions",
+      "category_label": "LCCA & Transitions",
+      "uri": "505/test505.txml",
+      "scxml_file": "test505.scxml",
+      "sha256_txml": "bee628c8b7187609544039e2bd3ea6b64cb9f3b32e9e898360abd4707161fdb6",
+      "sha256_scxml": "22eea7b7b15fa19de7de7dc6aea3cb9f78e5c94a4bfcc6b918c7ebd0adc02b19",
+      "description": "Otherwise, if the transition has 'type' \"internal\", its source state is a compound state and all its target states are proper descendents of its source state, the target set consists of all active states that are proper descendents of its source state."
+    },
+    {
+      "test_id": "test506",
+      "assert_id": "506",
+      "specnum": "3.13",
+      "category": "lcca_transitions",
+      "category_label": "LCCA & Transitions",
+      "uri": "506/test506.txml",
+      "scxml_file": "test506.scxml",
+      "sha256_txml": "074670d17bc06ce17d15d052fd1c6b9d6c305fe489d75fdde594018551c13b40",
+      "sha256_scxml": "bc049435e43b673acf1ddd4ba38e16b1db09a987d8c177f2f43ebf84fba5ee91",
+      "description": "If a transition has 'type' of \"internal\", but its source state is not a compound state or its target states are not all proper descendents of its source state, its exit set is defined as if it had 'type' of \"external\"."
+    },
+    {
+      "test_id": "test533",
+      "assert_id": "533",
+      "specnum": "3.13",
+      "category": "lcca_transitions",
+      "category_label": "LCCA & Transitions",
+      "uri": "533/test533.txml",
+      "scxml_file": "test533.scxml",
+      "sha256_txml": "4112dac6cc83a0a8fb4f58a5b24082bbecaadc0ca69267bd9c1c8afab55bb225",
+      "sha256_scxml": "c4ab9e11922c569218632cdea7637d65033914c001c9ef5039a4c450c4e33746",
+      "description": "If a transition has 'type' of \"internal\", but its source state is not a compound state, its exit set is defined as if it had 'type' of \"external\"."
+    },
+    {
+      "test_id": "test144",
+      "assert_id": "144",
+      "specnum": "4.2",
+      "category": "exec_content",
+      "category_label": "Executable Content",
+      "uri": "144/test144.txml",
+      "scxml_file": "test144.scxml",
+      "sha256_txml": "371ae67c40bdf35bcd8b77ae880e6a217b0dcc1eed615cbd3d9651e76ded8f35",
+      "sha256_scxml": "7d98b67aa0c601a63d521f35c5a75547a7a3957f24900bb0cca0828c03fc7318",
+      "description": "The SCXML processor MUST place the event that is generated by the raise element at the rear of the session's internal event queue."
+    },
+    {
+      "test_id": "test147",
+      "assert_id": "147",
+      "specnum": "4.3",
+      "category": "exec_content",
+      "category_label": "Executable Content",
+      "uri": "147/test147.txml",
+      "scxml_file": "test147.scxml",
+      "sha256_txml": "c7420035f983fad0c7a68b47a903915fbc3c8d3bfa0de17b8aff8898055c6416",
+      "sha256_scxml": "089d6e37a34f933b721a41b274275cd7be45a499722cae53a2409ef33c6edba2",
+      "description": "When the if element is executed, the SCXML processor MUST execute the first partition in document order that is defined by a tag whose 'cond' attribute evaluates to true, if there is one."
+    },
+    {
+      "test_id": "test148",
+      "assert_id": "148",
+      "specnum": "4.3",
+      "category": "exec_content",
+      "category_label": "Executable Content",
+      "uri": "148/test148.txml",
+      "scxml_file": "test148.scxml",
+      "sha256_txml": "e0f2a8c02e4f60a31a648505057f79fe6bd88cd570dab32b14ebebbbf60bfc55",
+      "sha256_scxml": "b3010d9204ae8b9e830362b4b40a65d5a5918b8b8301ebea7f96721089213eb3",
+      "description": "When the if element is executed, if no 'cond'attribute evaluates to true, the SCXML Processor must execute the partition defined by the else tag, if there is one."
+    },
+    {
+      "test_id": "test149",
+      "assert_id": "149",
+      "specnum": "4.3",
+      "category": "exec_content",
+      "category_label": "Executable Content",
+      "uri": "149/test149.txml",
+      "scxml_file": "test149.scxml",
+      "sha256_txml": "5ab0d7b951ada322f668ae3e5421c05940777c52c3cfbea07186bf36eb986354",
+      "sha256_scxml": "2f37ce9c6fe0f89df8cc8b138a81c23393613c8570f7beebb171b30439be2f75",
+      "description": "When it executes an if element, if no 'cond' attribute evaluates to true and there is no else element, the SCXML processor must not evaluate any executable content within the element."
+    },
+    {
+      "test_id": "test158",
+      "assert_id": "158",
+      "specnum": "4.9",
+      "category": "exec_content",
+      "category_label": "Executable Content",
+      "uri": "158/test158.txml",
+      "scxml_file": "test158.scxml",
+      "sha256_txml": "33371adfa42c536ffb46664230782d6f83a18399f92461336d80fd2934206dba",
+      "sha256_scxml": "89f83f6dbb153ed6de44f05d500b26a6be32ec07f7ef837b035fd4ac93654c2b",
+      "description": "The SCXML processor MUST execute the elements of a block of executable contentin document order."
+    },
+    {
+      "test_id": "test550",
+      "assert_id": "550",
+      "specnum": "5.3",
+      "category": "datamodel",
+      "category_label": "Datamodel & In()",
+      "uri": "550/test550.txml",
+      "scxml_file": "test550.scxml",
+      "sha256_txml": "fe6cdb101125e4f74692459f3b2d7579a82d00f3add9a165d978f67fe7c03d3a",
+      "sha256_scxml": "2469f8e5dd406b7d0cb527a257ba3ad7a7d67df9efe2abcda632ee42e6d092b7",
+      "description": "If the 'expr' attribute is present, the Platform MUST evaluate the corresponding expression at the time specified by the 'binding' attribute of scxml and MUST assign the resulting value as the value of the data element"
+    },
+    {
+      "test_id": "test287",
+      "assert_id": "287",
+      "specnum": "5.4",
+      "category": "datamodel",
+      "category_label": "Datamodel & In()",
+      "uri": "287/test287.txml",
+      "scxml_file": "test287.scxml",
+      "sha256_txml": "f749143edc2d6ad16906527d00ab9bacf667dd1141bd153975e57ac8e5bec896",
+      "sha256_scxml": "71e860fa062cd658d5ed5062ab92536c7e0364e5f75071a1da00ab444a06fc9e",
+      "description": "If the location expression of an assign denotes a valid location in the datamodel and if the value specified by 'expr' is a legal value for the location specified, the processor MUST place the specified value at the specified location."
+    },
+    {
+      "test_id": "test310",
+      "assert_id": "310",
+      "specnum": "5.9",
+      "category": "datamodel",
+      "category_label": "Datamodel & In()",
+      "uri": "310/test310.txml",
+      "scxml_file": "test310.scxml",
+      "sha256_txml": "7babca20e60d1eb8b6ebac1fbb4c293f890fddd1df45bca847e71a57c5b64e1a",
+      "sha256_scxml": "56058c12699b08bcbeef664777debd03af6c9844baa62cf311d06633b20bb943",
+      "description": "All datamodels MUST support the 'In()' predicate, which takes a stateID as its argument and returns true if the state machine is in that state."
+    },
+    {
+      "test_id": "test436",
+      "assert_id": "436",
+      "specnum": "B.1",
+      "category": "datamodel",
+      "category_label": "Datamodel & In()",
+      "uri": "436/test436.txml",
+      "scxml_file": "test436.scxml",
+      "sha256_txml": "10537e6b4e9463b1f0f5cb2bb078bca167b3ee3b883959aa6e292ad193e5416d",
+      "sha256_scxml": "5d043742cf96dfa25c46df605ea4d10bf1679932fe6926b5a3b6b583f025d39c",
+      "description": "When the \"datamodel\" attribute of the scxml element has the value \"null\", the In() predicate must return 'true' if and only if that state is in the current state configuration."
+    }
+  ],
+  "excluded": [
+    {
+      "test_id": "test376",
+      "assert_id": "376",
+      "specnum": "3.8",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "376/test376.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test378",
+      "assert_id": "378",
+      "specnum": "3.9",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "378/test378.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test579",
+      "assert_id": "579",
+      "specnum": "3.10",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "579/test579.txml",
+      "reason": "nested_datamodel_statifier: state-scoped <datamodel> without explicit binding='early' omitted by Statifier parser"
+    },
+    {
+      "test_id": "test396",
+      "assert_id": "396",
+      "specnum": "3.12",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "396/test396.txml",
+      "reason": "event_object_fields: accesses _event metadata or nested _event.data.* fields outside scalar subset"
+    },
+    {
+      "test_id": "test401",
+      "assert_id": "401",
+      "specnum": "3.12",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "401/test401.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test402",
+      "assert_id": "402",
+      "specnum": "3.12",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "402/test402.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test415",
+      "assert_id": "415",
+      "specnum": "3.13",
+      "conformance": "mandatory",
+      "manual": "true",
+      "uri": "415/test415.txml",
+      "reason": "manual_test: requires manual/interactive execution"
+    },
+    {
+      "test_id": "test421",
+      "assert_id": "421",
+      "specnum": "3.13",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "421/test421.txml",
+      "reason": "external_undelayed_send: tests external vs internal queue priority using untargeted zero-delay <send> (RSC coalesces untargeted sends for M5/M7)"
+    },
+    {
+      "test_id": "test422",
+      "assert_id": "422",
+      "specnum": "3.13",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "422/test422.txml",
+      "reason": "invoke_finalize: requires <invoke>/<finalize> child session execution"
+    },
+    {
+      "test_id": "test423",
+      "assert_id": "423",
+      "specnum": "3.13",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "423/test423.txml",
+      "reason": "external_undelayed_send: tests external vs internal queue priority using untargeted zero-delay <send> (RSC coalesces untargeted sends for M5/M7)"
+    },
+    {
+      "test_id": "test150",
+      "assert_id": "150",
+      "specnum": "4.6",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "150/test150.txml",
+      "reason": "foreach_arrays: requires <foreach> and JS arrays"
+    },
+    {
+      "test_id": "test151",
+      "assert_id": "151",
+      "specnum": "4.6",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "151/test151.txml",
+      "reason": "foreach_arrays: requires <foreach> and JS arrays"
+    },
+    {
+      "test_id": "test152",
+      "assert_id": "152",
+      "specnum": "4.6",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "152/test152.txml",
+      "reason": "foreach_arrays: requires <foreach> and JS arrays"
+    },
+    {
+      "test_id": "test153",
+      "assert_id": "153",
+      "specnum": "4.6",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "153/test153.txml",
+      "reason": "foreach_arrays: requires <foreach> and JS arrays"
+    },
+    {
+      "test_id": "test155",
+      "assert_id": "155",
+      "specnum": "4.6",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "155/test155.txml",
+      "reason": "foreach_arrays: requires <foreach> and JS arrays"
+    },
+    {
+      "test_id": "test156",
+      "assert_id": "156",
+      "specnum": "4.6",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "156/test156.txml",
+      "reason": "foreach_arrays: requires <foreach> and JS arrays"
+    },
+    {
+      "test_id": "test525",
+      "assert_id": "525",
+      "specnum": "4.6",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "525/test525.txml",
+      "reason": "foreach_arrays: requires <foreach> and JS arrays"
+    },
+    {
+      "test_id": "test159",
+      "assert_id": "159",
+      "specnum": "4.9",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "159/test159.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test276",
+      "assert_id": "276",
+      "specnum": "5.3",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "276/test276.txml",
+      "reason": "external_dependencies: requires companion files ['276/test276sub1.txml']"
+    },
+    {
+      "test_id": "test277",
+      "assert_id": "277",
+      "specnum": "5.3",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "277/test277.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test279",
+      "assert_id": "279",
+      "specnum": "5.3",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "279/test279.txml",
+      "reason": "nested_datamodel_statifier: state-scoped <datamodel> without explicit binding='early' omitted by Statifier parser"
+    },
+    {
+      "test_id": "test280",
+      "assert_id": "280",
+      "specnum": "5.3",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "280/test280.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test551",
+      "assert_id": "551",
+      "specnum": "5.3",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "551/test551.txml",
+      "reason": "inline_data_array: <data> with inline JSON array literal [1,2,3]"
+    },
+    {
+      "test_id": "test552",
+      "assert_id": "552",
+      "specnum": "5.3",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "552/test552.txml",
+      "reason": "external_dependencies: requires companion files ['552/test552.txt']"
+    },
+    {
+      "test_id": "test286",
+      "assert_id": "286",
+      "specnum": "5.4",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "286/test286.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test487",
+      "assert_id": "487",
+      "specnum": "5.4",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "487/test487.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test294",
+      "assert_id": "294",
+      "specnum": "5.5",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "294/test294.txml",
+      "reason": "event_object_fields: accesses _event metadata or nested _event.data.* fields outside scalar subset"
+    },
+    {
+      "test_id": "test527",
+      "assert_id": "527",
+      "specnum": "5.6",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "527/test527.txml",
+      "reason": "donedata_param_namelist: requires <donedata>/<param>/namelist payload construction"
+    },
+    {
+      "test_id": "test528",
+      "assert_id": "528",
+      "specnum": "5.6",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "528/test528.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test529",
+      "assert_id": "529",
+      "specnum": "5.6",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "529/test529.txml",
+      "reason": "donedata_param_namelist: requires <donedata>/<param>/namelist payload construction"
+    },
+    {
+      "test_id": "test298",
+      "assert_id": "298",
+      "specnum": "5.7",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "298/test298.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test343",
+      "assert_id": "343",
+      "specnum": "5.7",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "343/test343.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test488",
+      "assert_id": "488",
+      "specnum": "5.7",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "488/test488.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test301",
+      "assert_id": "301",
+      "specnum": "5.8",
+      "conformance": "mandatory",
+      "manual": "true",
+      "uri": "301/test301.txml",
+      "reason": "manual_test: requires manual/interactive execution"
+    },
+    {
+      "test_id": "test302",
+      "assert_id": "302",
+      "specnum": "5.8",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "302/test302.txml",
+      "reason": "script_tag: requires arbitrary JS <script> execution"
+    },
+    {
+      "test_id": "test303",
+      "assert_id": "303",
+      "specnum": "5.8",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "303/test303.txml",
+      "reason": "script_tag: requires arbitrary JS <script> execution"
+    },
+    {
+      "test_id": "test304",
+      "assert_id": "304",
+      "specnum": "5.8",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "304/test304.txml",
+      "reason": "script_tag: requires arbitrary JS <script> execution"
+    },
+    {
+      "test_id": "test307",
+      "assert_id": "307",
+      "specnum": "5.9",
+      "conformance": "mandatory",
+      "manual": "true",
+      "uri": "307/test307.txml",
+      "reason": "manual_test: requires manual/interactive execution"
+    },
+    {
+      "test_id": "test309",
+      "assert_id": "309",
+      "specnum": "5.9",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "309/test309.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test311",
+      "assert_id": "311",
+      "specnum": "5.9",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "311/test311.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test312",
+      "assert_id": "312",
+      "specnum": "5.9",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "312/test312.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test313",
+      "assert_id": "313",
+      "specnum": "5.9",
+      "conformance": "mandatory",
+      "manual": "true",
+      "uri": "313/test313.txml",
+      "reason": "manual_test: requires manual/interactive execution"
+    },
+    {
+      "test_id": "test314",
+      "assert_id": "314",
+      "specnum": "5.9",
+      "conformance": "mandatory",
+      "manual": "true",
+      "uri": "314/test314.txml",
+      "reason": "manual_test: requires manual/interactive execution"
+    },
+    {
+      "test_id": "test344",
+      "assert_id": "344",
+      "specnum": "5.9",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "344/test344.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test318",
+      "assert_id": "318",
+      "specnum": "5.10",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "318/test318.txml",
+      "reason": "event_object_fields: accesses _event metadata or nested _event.data.* fields outside scalar subset"
+    },
+    {
+      "test_id": "test319",
+      "assert_id": "319",
+      "specnum": "5.10",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "319/test319.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test321",
+      "assert_id": "321",
+      "specnum": "5.10",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "321/test321.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test322",
+      "assert_id": "322",
+      "specnum": "5.10",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "322/test322.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test323",
+      "assert_id": "323",
+      "specnum": "5.10",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "323/test323.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test324",
+      "assert_id": "324",
+      "specnum": "5.10",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "324/test324.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test325",
+      "assert_id": "325",
+      "specnum": "5.10",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "325/test325.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test326",
+      "assert_id": "326",
+      "specnum": "5.10",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "326/test326.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test329",
+      "assert_id": "329",
+      "specnum": "5.10",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "329/test329.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test330",
+      "assert_id": "330",
+      "specnum": "5.10",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "330/test330.txml",
+      "reason": "event_object_fields: accesses _event metadata or nested _event.data.* fields outside scalar subset"
+    },
+    {
+      "test_id": "test331",
+      "assert_id": "331",
+      "specnum": "5.10",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "331/test331.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test332",
+      "assert_id": "332",
+      "specnum": "5.10",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "332/test332.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test333",
+      "assert_id": "333",
+      "specnum": "5.10",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "333/test333.txml",
+      "reason": "event_object_fields: accesses _event metadata or nested _event.data.* fields outside scalar subset"
+    },
+    {
+      "test_id": "test335",
+      "assert_id": "335",
+      "specnum": "5.10",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "335/test335.txml",
+      "reason": "event_object_fields: accesses _event metadata or nested _event.data.* fields outside scalar subset"
+    },
+    {
+      "test_id": "test336",
+      "assert_id": "336",
+      "specnum": "5.10",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "336/test336.txml",
+      "reason": "event_object_fields: accesses _event metadata or nested _event.data.* fields outside scalar subset"
+    },
+    {
+      "test_id": "test337",
+      "assert_id": "337",
+      "specnum": "5.10",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "337/test337.txml",
+      "reason": "event_object_fields: accesses _event metadata or nested _event.data.* fields outside scalar subset"
+    },
+    {
+      "test_id": "test338",
+      "assert_id": "338",
+      "specnum": "5.10",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "338/test338.txml",
+      "reason": "invoke_finalize: requires <invoke>/<finalize> child session execution"
+    },
+    {
+      "test_id": "test339",
+      "assert_id": "339",
+      "specnum": "5.10",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "339/test339.txml",
+      "reason": "event_object_fields: accesses _event metadata or nested _event.data.* fields outside scalar subset"
+    },
+    {
+      "test_id": "test342",
+      "assert_id": "342",
+      "specnum": "5.10",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "342/test342.txml",
+      "reason": "event_object_fields: accesses _event metadata or nested _event.data.* fields outside scalar subset"
+    },
+    {
+      "test_id": "test346",
+      "assert_id": "346",
+      "specnum": "5.10",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "346/test346.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test172",
+      "assert_id": "172",
+      "specnum": "6.2",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "172/test172.txml",
+      "reason": "dynamic_send_eventexpr: <send eventexpr=...> without target=#_internal"
+    },
+    {
+      "test_id": "test173",
+      "assert_id": "173",
+      "specnum": "6.2",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "173/test173.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test174",
+      "assert_id": "174",
+      "specnum": "6.2",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "174/test174.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test175",
+      "assert_id": "175",
+      "specnum": "6.2",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "175/test175.txml",
+      "reason": "realtime_delay_ordering: compares wall-clock delays (0.5s vs 1s)"
+    },
+    {
+      "test_id": "test176",
+      "assert_id": "176",
+      "specnum": "6.2",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "176/test176.txml",
+      "reason": "event_object_fields: accesses _event metadata or nested _event.data.* fields outside scalar subset"
+    },
+    {
+      "test_id": "test178",
+      "assert_id": "178",
+      "specnum": "6.2",
+      "conformance": "mandatory",
+      "manual": "true",
+      "uri": "178/test178.txml",
+      "reason": "manual_test: requires manual/interactive execution"
+    },
+    {
+      "test_id": "test179",
+      "assert_id": "179",
+      "specnum": "6.2",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "179/test179.txml",
+      "reason": "external_undelayed_send: <send> with <content> and no target/delay fires immediately via external queue"
+    },
+    {
+      "test_id": "test183",
+      "assert_id": "183",
+      "specnum": "6.2",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "183/test183.txml",
+      "reason": "dynamic_send_attrs: uses dynamic idlocation/targetexpr/typeexpr"
+    },
+    {
+      "test_id": "test185",
+      "assert_id": "185",
+      "specnum": "6.2",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "185/test185.txml",
+      "reason": "realtime_delay_ordering: compares undelayed <send> arrival against delayed <send>"
+    },
+    {
+      "test_id": "test186",
+      "assert_id": "186",
+      "specnum": "6.2",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "186/test186.txml",
+      "reason": "event_object_fields: accesses _event metadata or nested _event.data.* fields outside scalar subset"
+    },
+    {
+      "test_id": "test187",
+      "assert_id": "187",
+      "specnum": "6.2",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "187/test187.txml",
+      "reason": "invoke_finalize: requires <invoke>/<finalize> child session execution"
+    },
+    {
+      "test_id": "test194",
+      "assert_id": "194",
+      "specnum": "6.2",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "194/test194.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test198",
+      "assert_id": "198",
+      "specnum": "6.2",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "198/test198.txml",
+      "reason": "event_object_fields: accesses _event metadata or nested _event.data.* fields outside scalar subset"
+    },
+    {
+      "test_id": "test199",
+      "assert_id": "199",
+      "specnum": "6.2",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "199/test199.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test200",
+      "assert_id": "200",
+      "specnum": "6.2",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "200/test200.txml",
+      "reason": "external_ioproc_type: tests external SCXML/BasicHTTP Event I/O processors"
+    },
+    {
+      "test_id": "test201",
+      "assert_id": "201",
+      "specnum": "6.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "201/test201.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test205",
+      "assert_id": "205",
+      "specnum": "6.2",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "205/test205.txml",
+      "reason": "event_object_fields: accesses _event metadata or nested _event.data.* fields outside scalar subset"
+    },
+    {
+      "test_id": "test521",
+      "assert_id": "521",
+      "specnum": "6.2",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "521/test521.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test553",
+      "assert_id": "553",
+      "specnum": "6.2",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "553/test553.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test207",
+      "assert_id": "207",
+      "specnum": "6.3",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "207/test207.txml",
+      "reason": "invoke_finalize: requires <invoke>/<finalize> child session execution"
+    },
+    {
+      "test_id": "test208",
+      "assert_id": "208",
+      "specnum": "6.3",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "208/test208.txml",
+      "reason": "timer_cancellation: tests runtime <cancel> preventing delayed timer dispatch"
+    },
+    {
+      "test_id": "test210",
+      "assert_id": "210",
+      "specnum": "6.3",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "210/test210.txml",
+      "reason": "timer_cancellation: tests runtime <cancel sendidexpr=...> preventing delayed timer dispatch"
+    },
+    {
+      "test_id": "test215",
+      "assert_id": "215",
+      "specnum": "6.4",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "215/test215.txml",
+      "reason": "invoke_finalize: requires <invoke>/<finalize> child session execution"
+    },
+    {
+      "test_id": "test216",
+      "assert_id": "216",
+      "specnum": "6.4",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "216/test216.txml",
+      "reason": "external_dependencies: requires companion files ['216/test216sub1.txml']"
+    },
+    {
+      "test_id": "test220",
+      "assert_id": "220",
+      "specnum": "6.4",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "220/test220.txml",
+      "reason": "invoke_finalize: requires <invoke>/<finalize> child session execution"
+    },
+    {
+      "test_id": "test223",
+      "assert_id": "223",
+      "specnum": "6.4",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "223/test223.txml",
+      "reason": "invoke_finalize: requires <invoke>/<finalize> child session execution"
+    },
+    {
+      "test_id": "test224",
+      "assert_id": "224",
+      "specnum": "6.4",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "224/test224.txml",
+      "reason": "invoke_finalize: requires <invoke>/<finalize> child session execution"
+    },
+    {
+      "test_id": "test225",
+      "assert_id": "225",
+      "specnum": "6.4",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "225/test225.txml",
+      "reason": "invoke_finalize: requires <invoke>/<finalize> child session execution"
+    },
+    {
+      "test_id": "test226",
+      "assert_id": "226",
+      "specnum": "6.4",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "226/test226.txml",
+      "reason": "external_dependencies: requires companion files ['226/test226sub1.txml']"
+    },
+    {
+      "test_id": "test228",
+      "assert_id": "228",
+      "specnum": "6.4",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "228/test228.txml",
+      "reason": "invoke_finalize: requires <invoke>/<finalize> child session execution"
+    },
+    {
+      "test_id": "test229",
+      "assert_id": "229",
+      "specnum": "6.4",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "229/test229.txml",
+      "reason": "invoke_finalize: requires <invoke>/<finalize> child session execution"
+    },
+    {
+      "test_id": "test230",
+      "assert_id": "230",
+      "specnum": "6.4",
+      "conformance": "mandatory",
+      "manual": "true",
+      "uri": "230/test230.txml",
+      "reason": "manual_test: requires manual/interactive execution"
+    },
+    {
+      "test_id": "test232",
+      "assert_id": "232",
+      "specnum": "6.4",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "232/test232.txml",
+      "reason": "invoke_finalize: requires <invoke>/<finalize> child session execution"
+    },
+    {
+      "test_id": "test233",
+      "assert_id": "233",
+      "specnum": "6.4",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "233/test233.txml",
+      "reason": "invoke_finalize: requires <invoke>/<finalize> child session execution"
+    },
+    {
+      "test_id": "test234",
+      "assert_id": "234",
+      "specnum": "6.4",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "234/test234.txml",
+      "reason": "invoke_finalize: requires <invoke>/<finalize> child session execution"
+    },
+    {
+      "test_id": "test235",
+      "assert_id": "235",
+      "specnum": "6.4",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "235/test235.txml",
+      "reason": "invoke_finalize: requires <invoke>/<finalize> child session execution"
+    },
+    {
+      "test_id": "test236",
+      "assert_id": "236",
+      "specnum": "6.4",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "236/test236.txml",
+      "reason": "invoke_finalize: requires <invoke>/<finalize> child session execution"
+    },
+    {
+      "test_id": "test237",
+      "assert_id": "237",
+      "specnum": "6.4",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "237/test237.txml",
+      "reason": "invoke_finalize: requires <invoke>/<finalize> child session execution"
+    },
+    {
+      "test_id": "test239",
+      "assert_id": "239",
+      "specnum": "6.4",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "239/test239.txml",
+      "reason": "external_dependencies: requires companion files ['239/test239sub1.txml']"
+    },
+    {
+      "test_id": "test240",
+      "assert_id": "240",
+      "specnum": "6.4",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "240/test240.txml",
+      "reason": "invoke_finalize: requires <invoke>/<finalize> child session execution"
+    },
+    {
+      "test_id": "test241",
+      "assert_id": "241",
+      "specnum": "6.4",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "241/test241.txml",
+      "reason": "invoke_finalize: requires <invoke>/<finalize> child session execution"
+    },
+    {
+      "test_id": "test242",
+      "assert_id": "242",
+      "specnum": "6.4",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "242/test242.txml",
+      "reason": "external_dependencies: requires companion files ['242/test242sub1.txml']"
+    },
+    {
+      "test_id": "test243",
+      "assert_id": "243",
+      "specnum": "6.4",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "243/test243.txml",
+      "reason": "invoke_finalize: requires <invoke>/<finalize> child session execution"
+    },
+    {
+      "test_id": "test244",
+      "assert_id": "244",
+      "specnum": "6.4",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "244/test244.txml",
+      "reason": "invoke_finalize: requires <invoke>/<finalize> child session execution"
+    },
+    {
+      "test_id": "test245",
+      "assert_id": "245",
+      "specnum": "6.4",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "245/test245.txml",
+      "reason": "invoke_finalize: requires <invoke>/<finalize> child session execution"
+    },
+    {
+      "test_id": "test247",
+      "assert_id": "247",
+      "specnum": "6.4",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "247/test247.txml",
+      "reason": "invoke_finalize: requires <invoke>/<finalize> child session execution"
+    },
+    {
+      "test_id": "test250",
+      "assert_id": "250",
+      "specnum": "6.4",
+      "conformance": "mandatory",
+      "manual": "true",
+      "uri": "250/test250.txml",
+      "reason": "manual_test: requires manual/interactive execution"
+    },
+    {
+      "test_id": "test252",
+      "assert_id": "252",
+      "specnum": "6.4",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "252/test252.txml",
+      "reason": "invoke_finalize: requires <invoke>/<finalize> child session execution"
+    },
+    {
+      "test_id": "test253",
+      "assert_id": "253",
+      "specnum": "6.4",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "253/test253.txml",
+      "reason": "invoke_finalize: requires <invoke>/<finalize> child session execution"
+    },
+    {
+      "test_id": "test530",
+      "assert_id": "530",
+      "specnum": "6.4",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "530/test530.txml",
+      "reason": "invoke_finalize: requires <invoke>/<finalize> child session execution"
+    },
+    {
+      "test_id": "test554",
+      "assert_id": "554",
+      "specnum": "6.4",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "554/test554.txml",
+      "reason": "invoke_finalize: requires <invoke>/<finalize> child session execution"
+    },
+    {
+      "test_id": "test278",
+      "assert_id": "278",
+      "specnum": "B.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "278/test278.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test444",
+      "assert_id": "444",
+      "specnum": "B.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "444/test444.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test445",
+      "assert_id": "445",
+      "specnum": "B.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "445/test445.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test448",
+      "assert_id": "448",
+      "specnum": "B.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "448/test448.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test449",
+      "assert_id": "449",
+      "specnum": "B.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "449/test449.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test451",
+      "assert_id": "451",
+      "specnum": "B.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "451/test451.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test452",
+      "assert_id": "452",
+      "specnum": "B.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "452/test452.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test453",
+      "assert_id": "453",
+      "specnum": "B.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "453/test453.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test456",
+      "assert_id": "456",
+      "specnum": "B.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "456/test456.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test446",
+      "assert_id": "446",
+      "specnum": "B.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "446/test446.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test557",
+      "assert_id": "557",
+      "specnum": "B.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "557/test557.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test558",
+      "assert_id": "558",
+      "specnum": "B.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "558/test558.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test560",
+      "assert_id": "560",
+      "specnum": "B.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "560/test560.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test578",
+      "assert_id": "578",
+      "specnum": "B.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "578/test578.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test561",
+      "assert_id": "561",
+      "specnum": "B.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "561/test561.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test562",
+      "assert_id": "562",
+      "specnum": "B.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "562/test562.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test569",
+      "assert_id": "569",
+      "specnum": "B.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "569/test569.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test457",
+      "assert_id": "457",
+      "specnum": "B.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "457/test457.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test459",
+      "assert_id": "459",
+      "specnum": "B.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "459/test459.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test460",
+      "assert_id": "460",
+      "specnum": "B.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "460/test460.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test189",
+      "assert_id": "189",
+      "specnum": "C.1",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "189/test189.txml",
+      "reason": "external_undelayed_send: tests external vs internal queue separation on untargeted zero-delay <send> (RSC coalesces untargeted sends into internal macrosteps for M5/M7)"
+    },
+    {
+      "test_id": "test190",
+      "assert_id": "190",
+      "specnum": "C.1",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "190/test190.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test191",
+      "assert_id": "191",
+      "specnum": "C.1",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "191/test191.txml",
+      "reason": "invoke_finalize: requires <invoke>/<finalize> child session execution"
+    },
+    {
+      "test_id": "test192",
+      "assert_id": "192",
+      "specnum": "C.1",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "192/test192.txml",
+      "reason": "invoke_finalize: requires <invoke>/<finalize> child session execution"
+    },
+    {
+      "test_id": "test193",
+      "assert_id": "193",
+      "specnum": "C.1",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "193/test193.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test347",
+      "assert_id": "347",
+      "specnum": "C.1",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "347/test347.txml",
+      "reason": "invoke_finalize: requires <invoke>/<finalize> child session execution"
+    },
+    {
+      "test_id": "test348",
+      "assert_id": "348",
+      "specnum": "C.1",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "348/test348.txml",
+      "reason": "external_ioproc_type: tests external SCXML/BasicHTTP Event I/O processors"
+    },
+    {
+      "test_id": "test349",
+      "assert_id": "349",
+      "specnum": "C.1",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "349/test349.txml",
+      "reason": "event_object_fields: accesses _event metadata or nested _event.data.* fields outside scalar subset"
+    },
+    {
+      "test_id": "test350",
+      "assert_id": "350",
+      "specnum": "C.1",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "350/test350.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test351",
+      "assert_id": "351",
+      "specnum": "C.1",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "351/test351.txml",
+      "reason": "event_object_fields: accesses _event metadata or nested _event.data.* fields outside scalar subset"
+    },
+    {
+      "test_id": "test352",
+      "assert_id": "352",
+      "specnum": "C.1",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "352/test352.txml",
+      "reason": "event_object_fields: accesses _event metadata or nested _event.data.* fields outside scalar subset"
+    },
+    {
+      "test_id": "test354",
+      "assert_id": "354",
+      "specnum": "C.1",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "354/test354.txml",
+      "reason": "event_object_fields: accesses _event metadata or nested _event.data.* fields outside scalar subset"
+    },
+    {
+      "test_id": "test495",
+      "assert_id": "495",
+      "specnum": "C.1",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "495/test495.txml",
+      "reason": "external_ioproc_type: tests external SCXML/BasicHTTP Event I/O processors"
+    },
+    {
+      "test_id": "test496",
+      "assert_id": "496",
+      "specnum": "C.1",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "496/test496.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test500",
+      "assert_id": "500",
+      "specnum": "C.1",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "500/test500.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test501",
+      "assert_id": "501",
+      "specnum": "C.1",
+      "conformance": "mandatory",
+      "manual": "false",
+      "uri": "501/test501.txml",
+      "reason": "system_errors_or_sysvars: tests runtime error.*, invalid locations, or _ioprocessors/_sessionid/_name"
+    },
+    {
+      "test_id": "test509",
+      "assert_id": "509",
+      "specnum": "C.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "509/test509.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test510",
+      "assert_id": "510",
+      "specnum": "C.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "510/test510.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test513",
+      "assert_id": "513",
+      "specnum": "C.2",
+      "conformance": "optional",
+      "manual": "true",
+      "uri": "513/test513.txt",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test518",
+      "assert_id": "518",
+      "specnum": "C.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "518/test518.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test519",
+      "assert_id": "519",
+      "specnum": "C.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "519/test519.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test520",
+      "assert_id": "520",
+      "specnum": "C.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "520/test520.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test522",
+      "assert_id": "522",
+      "specnum": "C.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "522/test522.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test531",
+      "assert_id": "531",
+      "specnum": "C.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "531/test531.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test532",
+      "assert_id": "532",
+      "specnum": "C.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "532/test532.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test534",
+      "assert_id": "534",
+      "specnum": "C.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "534/test534.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test567",
+      "assert_id": "567",
+      "specnum": "C.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "567/test567.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    },
+    {
+      "test_id": "test577",
+      "assert_id": "577",
+      "specnum": "C.2",
+      "conformance": "optional",
+      "manual": "false",
+      "uri": "577/test577.txml",
+      "reason": "conformance_optional: non-mandatory IRP assertion"
+    }
+  ]
+}

@@ -1,10 +1,12 @@
 defmodule RSC.LivenessSoundnessTest do
   use ExUnit.Case, async: true
 
-  alias RSC.{Algorithms, Compiler, Liveness, Parser, UseCaseTranslator, Verifier}
+  alias RSC.{Algorithms, Compiler, Domains, Liveness, Parser, UseCaseTranslator, Verifier}
   alias RSC.Compiler.Options
 
   @repo_root Path.expand("../..", __DIR__)
+  @orig_dir Path.join(@repo_root, "statechart_flattener/lib/original_scxml")
+  @int_dir Path.join(@repo_root, "statechart_flattener/statechart_with_integrations")
   @synth_dir Path.join(
                @repo_root,
                "Joao_Nasa/continuacao/nfm2027/nfm2027_regular_r05/repro/ablation/synth/models"
@@ -149,31 +151,62 @@ defmodule RSC.LivenessSoundnessTest do
     assert smap[s_ret]["config"] == ["A/A1"]
   end
 
-  test "Live(C) projection induces strong bisimulation against unprojected (HP-) product on T01..T11 and M4, M5, M7" do
+  test "Live(C) history-only and generalized (Live_D + Live_H) projections induce strong bisimulation against HP- on T01..T11 and M2..M7" do
     synth_paths = @synth_dir |> Path.join("T*.scxml") |> Path.wildcard() |> Enum.sort()
 
     repo_paths = [
-      Path.join(@repo_root, "statechart_flattener/lib/original_scxml/_04_LightAndMotionSensingLightSwitch.scxml"),
-      Path.join(@repo_root, "statechart_flattener/lib/original_scxml/_05_PresenceSimulationLightSwitch.scxml"),
-      Path.join(@repo_root, "statechart_flattener/statechart_with_integrations/TrafficLightCtrl.scxml")
+      Path.join(@orig_dir, "_02_DimmableLightSwitch.scxml"),
+      Path.join(@orig_dir, "_03_MotionLightSwitch.scxml"),
+      Path.join(@orig_dir, "_04_LightAndMotionSensingLightSwitch.scxml"),
+      Path.join(@orig_dir, "_05_PresenceSimulationLightSwitch.scxml"),
+      Path.join(@int_dir, "Elevator.scxml"),
+      Path.join(@int_dir, "TrafficLightCtrl.scxml")
     ]
 
     for path <- synth_paths ++ repo_paths do
       doc = Parser.parse(File.read!(path))
-      {live_map, _} = Liveness.compute(doc)
-      fsm_live = Compiler.compile(doc, %Options{use_liveness: true, include_ir_schema: false})
-      fsm_full = Compiler.compile(doc, %Options{use_liveness: false, include_ir_schema: false})
+      dm = Domains.analyze(doc)
+      {live_hist_map, _} = Liveness.compute(doc)
+      {live_data_map, guard_vars} = Liveness.compute_data(doc, dm)
 
-      smap_live = Algorithms.index_fsm(fsm_live)
+      fsm_hist_only =
+        Compiler.compile(doc, %Options{
+          use_liveness: true,
+          use_data_liveness: false,
+          include_ir_schema: false
+        })
+
+      fsm_both =
+        Compiler.compile(doc, %Options{
+          use_liveness: true,
+          use_data_liveness: true,
+          include_ir_schema: false
+        })
+
+      fsm_full =
+        Compiler.compile(doc, %Options{
+          use_liveness: false,
+          include_ir_schema: false
+        })
+
       smap_full = Algorithms.index_fsm(fsm_full)
 
-      project_id = fn full_state ->
+      project_id = fn full_state, use_data? ->
         cfg = full_state["config"]
-        live_keys = Map.fetch!(live_map, cfg)
-        data = Enum.map(fsm_full["schema"]["domains"]["guard_vars"], &{&1, Map.fetch!(full_state["data"], &1)})
+        live_h_keys = Map.get(live_hist_map, cfg, MapSet.new())
+
+        data_keys =
+          if use_data? do
+            live_d_keys = Map.fetch!(live_data_map, cfg)
+            Enum.filter(guard_vars, &MapSet.member?(live_d_keys, &1))
+          else
+            guard_vars
+          end
+
+        data = Enum.map(data_keys, &{&1, Map.fetch!(full_state["data"], &1)})
 
         live_hist =
-          live_keys
+          live_h_keys
           |> MapSet.to_list()
           |> Enum.sort()
           |> Enum.flat_map(fn h ->
@@ -196,31 +229,272 @@ defmodule RSC.LivenessSoundnessTest do
               else: []
             )
 
-        Enum.join(parts, "|")
+        {Enum.join(parts, "|"), Map.new(data), Map.new(live_hist)}
       end
 
-      # Initial state correspondence
-      assert project_id.(smap_full[fsm_full["initial"]]) == fsm_live["initial"]
+      for {fsm_proj, use_data?} <- [{fsm_hist_only, false}, {fsm_both, true}] do
+        smap_proj = Algorithms.index_fsm(fsm_proj)
+        {init_proj_id, _, _} = project_id.(smap_full[fsm_full["initial"]], use_data?)
+        assert init_proj_id == fsm_proj["initial"]
 
-      # Bisimulation property for every reachable state in HP-
-      for {_sid, st_full} <- smap_full do
-        proj_id = project_id.(st_full)
-        st_live = Map.fetch!(smap_live, proj_id)
+        for {_sid, st_full} <- smap_full do
+          {proj_id, exp_data, exp_hist} = project_id.(st_full, use_data?)
+          st_proj = Map.fetch!(smap_proj, proj_id)
 
-        trs_full =
-          st_full["transitions"]
-          |> Enum.map(fn t -> {t["input"], t["kind"], t["output"], project_id.(smap_full[t["target"]])} end)
-          |> Enum.sort()
+          assert st_proj["data"] == exp_data
+          assert st_proj["history"] == exp_hist
 
-        trs_live =
-          st_live["transitions"]
-          |> Enum.map(fn t -> {t["input"], t["kind"], t["output"], t["target"]} end)
-          |> Enum.sort()
+          trs_full =
+            st_full["transitions"]
+            |> Enum.map(fn t ->
+              {tgt_id, _, _} = project_id.(smap_full[t["target"]], use_data?)
+              {t["input"], t["kind"], t["output"], tgt_id}
+            end)
+            |> Enum.sort()
 
-        assert trs_full == trs_live,
-               "Bisimulation mismatch for #{Path.basename(path)} at #{st_full["state"]} -> #{proj_id}"
+          trs_proj =
+            st_proj["transitions"]
+            |> Enum.map(fn t -> {t["input"], t["kind"], t["output"], t["target"]} end)
+            |> Enum.sort()
+
+          assert trs_full == trs_proj,
+                 "Bisimulation mismatch (use_data=#{use_data?}) for #{Path.basename(path)} at #{st_full["state"]} -> #{proj_id}"
+        end
       end
     end
+  end
+
+  test "Liveness APIs maintain backward compatibility and compute_all returns unified results" do
+    doc =
+      """
+      <?xml version="1.0" encoding="UTF-8"?>
+      <scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" initial="A">
+        <datamodel><data id="x" expr="0"/></datamodel>
+        <state id="A" initial="A1">
+          <history id="H" type="shallow"><transition target="A1"/></history>
+          <state id="A1"><transition event="go" cond="x == 0" target="B"/></state>
+        </state>
+        <state id="B"><transition event="ret" target="H"/></state>
+      </scxml>
+      """
+      |> Parser.parse()
+
+    assert {hist_map, ["A/H"]} = Liveness.compute(doc)
+    assert {_init, visited, edges, hist_map2, ["A/H"]} = Liveness.control_graph(doc)
+    assert hist_map == hist_map2
+    assert is_list(visited) and is_map(edges)
+
+    assert {data_map, ["x"]} = Liveness.compute_data(doc)
+    all = Liveness.compute_all(doc)
+    assert all.live_history == hist_map
+    assert all.live_data == data_map
+    assert all.guard_vars == ["x"]
+    assert all.all_histories == ["A/H"]
+  end
+
+  test "sequential read-before-kill: x = x + 1 keeps x in Live_D while closed x = 0; y = x kills x" do
+    xml_self_update = """
+    <?xml version="1.0" encoding="UTF-8"?>
+    <scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" initial="S0">
+      <datamodel>
+        <data id="x" expr="0"/>
+      </datamodel>
+      <state id="S0">
+        <transition event="inc" target="S1">
+          <assign location="x" expr="x + 1"/>
+        </transition>
+      </state>
+      <state id="S1">
+        <transition event="check" cond="x > 0" target="S2"/>
+        <transition event="reset" target="S0"><assign location="x" expr="0"/></transition>
+      </state>
+      <state id="S2"/>
+    </scxml>
+    """
+
+    doc1 = Parser.parse(xml_self_update)
+    {live1, _} = Liveness.compute_data(doc1)
+    assert MapSet.member?(Map.fetch!(live1, ["S0"]), "x")
+
+    xml_kill_before_read = """
+    <?xml version="1.0" encoding="UTF-8"?>
+    <scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" initial="S0">
+      <datamodel>
+        <data id="x" expr="0"/>
+        <data id="y" expr="0"/>
+      </datamodel>
+      <state id="S0">
+        <transition event="go" target="S1">
+          <assign location="x" expr="5"/>
+          <assign location="y" expr="x"/>
+        </transition>
+      </state>
+      <state id="S1">
+        <transition event="check" cond="x > 0 &amp;&amp; y > 0" target="S2"/>
+      </state>
+      <state id="S2"/>
+    </scxml>
+    """
+
+    doc2 = Parser.parse(xml_kill_before_read)
+    {live2, _} = Liveness.compute_data(doc2)
+    refute MapSet.member?(Map.fetch!(live2, ["S0"]), "x")
+    refute MapSet.member?(Map.fetch!(live2, ["S0"]), "y")
+    assert MapSet.member?(Map.fetch!(live2, ["S1"]), "x")
+    assert MapSet.member?(Map.fetch!(live2, ["S1"]), "y")
+  end
+
+  test "conditional <if> without <else> and open/<unknown> branches do NOT must-kill" do
+    xml_no_else = """
+    <?xml version="1.0" encoding="UTF-8"?>
+    <scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" initial="S0">
+      <datamodel>
+        <data id="x" expr="0"/>
+        <data id="flag" expr="false"/>
+      </datamodel>
+      <state id="S0">
+        <transition event="set_flag" target="S0"><assign location="flag" expr="!flag"/></transition>
+        <transition event="go" target="S1">
+          <if cond="flag">
+            <assign location="x" expr="1"/>
+          </if>
+        </transition>
+      </state>
+      <state id="S1">
+        <transition event="check" cond="x == 1" target="S2"/>
+      </state>
+      <state id="S2"/>
+    </scxml>
+    """
+
+    doc_no_else = Parser.parse(xml_no_else)
+    {live_no_else, _} = Liveness.compute_data(doc_no_else)
+    assert MapSet.member?(Map.fetch!(live_no_else, ["S0"]), "x")
+
+    xml_with_else = """
+    <?xml version="1.0" encoding="UTF-8"?>
+    <scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" initial="S0">
+      <datamodel>
+        <data id="x" expr="0"/>
+        <data id="flag" expr="false"/>
+      </datamodel>
+      <state id="S0">
+        <transition event="set_flag" target="S0"><assign location="flag" expr="!flag"/></transition>
+        <transition event="go" target="S1">
+          <if cond="flag">
+            <assign location="x" expr="1"/>
+          <else/>
+            <assign location="x" expr="2"/>
+          </if>
+        </transition>
+      </state>
+      <state id="S1">
+        <transition event="check" cond="x == 1" target="S2"/>
+      </state>
+      <state id="S2"/>
+    </scxml>
+    """
+
+    doc_with_else = Parser.parse(xml_with_else)
+    {live_with_else, _} = Liveness.compute_data(doc_with_else)
+    refute MapSet.member?(Map.fetch!(live_with_else, ["S0"]), "x")
+
+    xml_open_if = """
+    <?xml version="1.0" encoding="UTF-8"?>
+    <scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" initial="S0">
+      <datamodel>
+        <data id="x" expr="0"/>
+      </datamodel>
+      <state id="S0">
+        <transition event="go" target="S1">
+          <if cond="ext_check() == 1">
+            <assign location="x" expr="1"/>
+          <else/>
+            <assign location="x" expr="2"/>
+          </if>
+        </transition>
+      </state>
+      <state id="S1">
+        <transition event="check" cond="x == 1" target="S2"/>
+      </state>
+      <state id="S2"/>
+    </scxml>
+    """
+
+    doc_open_if = Parser.parse(xml_open_if)
+    {live_open_if, _} = Liveness.compute_data(doc_open_if)
+    assert MapSet.member?(Map.fetch!(live_open_if, ["S0"]), "x")
+  end
+
+  test "open assignment (external call / _event.data / display var) does NOT must-kill" do
+    xml_open_assign = """
+    <?xml version="1.0" encoding="UTF-8"?>
+    <scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" initial="S0">
+      <datamodel>
+        <data id="x" expr="0"/>
+        <data id="disp" expr="0"/>
+      </datamodel>
+      <state id="S0">
+        <transition event="ext" target="S1"><assign location="x" expr="read_sensor()"/></transition>
+        <transition event="ev" target="S1"><assign location="x" expr="_event.data"/></transition>
+        <transition event="d" target="S1"><assign location="x" expr="disp + 1"/></transition>
+      </state>
+      <state id="S1">
+        <transition event="check" cond="x > 0" target="S2"/>
+      </state>
+      <state id="S2"/>
+    </scxml>
+    """
+
+    doc = Parser.parse(xml_open_assign)
+    {live, _} = Liveness.compute_data(doc)
+    assert MapSet.member?(Map.fetch!(live, ["S0"]), "x")
+  end
+
+  test "dead guard variable pruning collapses O(N) states to O(1) while preserving HP- bisimulation" do
+    n = 10
+
+    inc_transitions =
+      for i <- 0..(n - 1), into: "" do
+        ~s(<transition event="set_#{i}" target="S_dead"><assign location="x" expr="#{i}"/></transition>\n)
+      end
+
+    xml = """
+    <?xml version="1.0" encoding="UTF-8"?>
+    <scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" initial="S_dead">
+      <datamodel>
+        <data id="x" expr="0"/>
+      </datamodel>
+      <state id="S_dead">
+        #{inc_transitions}
+        <transition event="enter_live" target="S_live">
+          <assign location="x" expr="0"/>
+        </transition>
+      </state>
+      <state id="S_live">
+        <transition event="bump" target="S_live"><assign location="x" expr="x + 1"/></transition>
+        <transition event="done" cond="x >= 5" target="S_dead"/>
+      </state>
+    </scxml>
+    """
+
+    doc = Parser.parse(xml)
+    {live_data, _} = Liveness.compute_data(doc)
+    refute MapSet.member?(Map.fetch!(live_data, ["S_dead"]), "x")
+    assert MapSet.member?(Map.fetch!(live_data, ["S_live"]), "x")
+
+    fsm_hp = Compiler.compile(doc, %Options{use_liveness: false, include_ir_schema: false})
+    fsm_dl = Compiler.compile(doc, %Options{use_liveness: true, use_data_liveness: true, include_ir_schema: false})
+
+    s_dead_hp = Enum.count(fsm_hp["states"], &(&1["config"] == ["S_dead"]))
+    s_dead_dl = Enum.count(fsm_dl["states"], &(&1["config"] == ["S_dead"]))
+
+    assert s_dead_hp >= n
+    assert s_dead_dl == 1
+    assert length(fsm_dl["states"]) < length(fsm_hp["states"])
+
+    {res, _fsm, _rev} = Verifier.verify_model("dead_guard_pruning", xml)
+    assert Verifier.Result.ok?(res)
   end
 
   test "include_ir_schema: false omits IR sidecar while preserving Layer-1 traceability" do
@@ -270,6 +544,253 @@ defmodule RSC.LivenessSoundnessTest do
     assert Enum.any?(uc.steps, &(&1.op == :cycle_tick))
     assert {:error, msg} = UseCaseTranslator.replay_on_scxml(%{uc | steps: corrupted_steps}, doc, fsm)
     assert msg =~ "mismatch"
+  end
+
+  test "closed expressions evaluating to :unknown do NOT must-kill and preserve HP- strong bisimulation" do
+    unknown_exprs = [
+      "Math.floor(1, 2)",
+      "Math.floor('a')",
+      "-'abc'",
+      "+true",
+      "'abc' - 1",
+      "'abc' * 2",
+      "true + 1",
+      "'abc' / 2"
+    ]
+
+    for expr <- unknown_exprs do
+      assert RSC.Expr.eval(expr, %{"x" => 0}) == :unknown
+
+      xml = """
+      <?xml version="1.0" encoding="UTF-8"?>
+      <scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" initial="S0">
+        <datamodel><data id="x" expr="0"/></datamodel>
+        <state id="S0">
+          <transition event="inc" cond="x &lt; 1" target="S0"><assign location="x" expr="x + 1"/></transition>
+          <transition event="bad" target="S1"><assign location="x" expr="#{expr}"/></transition>
+        </state>
+        <state id="S1">
+          <transition event="check" cond="x == 1" target="S2"/>
+        </state>
+        <state id="S2"/>
+      </scxml>
+      """
+
+      doc = Parser.parse(xml)
+      dm = Domains.analyze(doc)
+      {live_data, guard_vars} = Liveness.compute_data(doc, dm)
+      assert MapSet.member?(Map.fetch!(live_data, ["S0"]), "x")
+
+      fsm_dl =
+        Compiler.compile(doc, %Options{
+          use_liveness: true,
+          use_data_liveness: true,
+          include_ir_schema: false
+        })
+
+      fsm_hp =
+        Compiler.compile(doc, %Options{
+          use_liveness: false,
+          include_ir_schema: false
+        })
+
+      smap_hp = Algorithms.index_fsm(fsm_hp)
+      smap_dl = Algorithms.index_fsm(fsm_dl)
+
+      project_id = fn full_state ->
+        cfg = full_state["config"]
+        live_d_keys = Map.fetch!(live_data, cfg)
+        data = guard_vars |> Enum.filter(&MapSet.member?(live_d_keys, &1)) |> Enum.map(&{&1, Map.fetch!(full_state["data"], &1)})
+        c_part = "C[" <> Enum.join(cfg, ",") <> "]"
+
+        id =
+          if data == [] do
+            c_part
+          else
+            c_part <> "|D[" <> Enum.map_join(data, ",", fn {k, v} -> "#{k}=#{encode_val(v)}" end) <> "]"
+          end
+
+        {id, Map.new(data)}
+      end
+
+      {init_proj_id, _} = project_id.(smap_hp[fsm_hp["initial"]])
+      assert init_proj_id == fsm_dl["initial"]
+
+      for {_sid, st_hp} <- smap_hp do
+        {proj_id, exp_data} = project_id.(st_hp)
+        st_dl = Map.fetch!(smap_dl, proj_id)
+        assert st_dl["data"] == exp_data
+
+        trs_hp =
+          st_hp["transitions"]
+          |> Enum.map(fn t ->
+            {tgt_id, _} = project_id.(smap_hp[t["target"]])
+            {t["input"], t["kind"], t["output"], tgt_id}
+          end)
+          |> Enum.sort()
+
+        trs_dl =
+          st_dl["transitions"]
+          |> Enum.map(fn t -> {t["input"], t["kind"], t["output"], t["target"]} end)
+          |> Enum.sort()
+
+        assert trs_hp == trs_dl, "Bisimulation mismatch for expr #{expr} at #{st_hp["state"]}"
+      end
+    end
+  end
+
+  test "singleton domain on a clock_advance_var (both inferred and domain_overrides) compiles cleanly without KeyError" do
+    # 1. Singleton inferred domain on a clock_advance_var pruned in S1
+    xml_singleton_clock = """
+    <?xml version="1.0" encoding="UTF-8"?>
+    <scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" initial="S0">
+      <datamodel><data id="t" expr="0"/></datamodel>
+      <state id="S0">
+        <transition event="sample" target="S0"><assign location="t" expr="read_clock()"/></transition>
+        <transition event="done" cond="t >= 0" target="S1"/>
+      </state>
+      <state id="S1"/>
+    </scxml>
+    """
+
+    doc1 = Parser.parse(xml_singleton_clock)
+    dm1 = Domains.analyze(doc1)
+    assert MapSet.member?(dm1.clock_advance_vars, "t")
+    assert length(Map.fetch!(dm1.domains, "t")) == 1
+
+    fsm1 = Compiler.compile(doc1, %Options{use_liveness: true, use_data_liveness: true, include_ir_schema: false})
+    assert {0, 0, 0, 0, []} = Verifier.check_fsm_well_formed(fsm1)
+    refute Enum.any?(fsm1["alphabet"], &String.starts_with?(&1, "time.advance."))
+
+    # 2. Explicit singleton domain_overrides on a clock_advance_var
+    xml_override = """
+    <?xml version="1.0" encoding="UTF-8"?>
+    <scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" initial="S0">
+      <datamodel><data id="t" expr="0"/></datamodel>
+      <state id="S0">
+        <transition event="tick" target="S0"><assign location="t" expr="t + 1"/></transition>
+        <transition event="done" cond="t >= 100" target="S1"/>
+      </state>
+      <state id="S1"/>
+    </scxml>
+    """
+
+    doc2 = Parser.parse(xml_override)
+    dm2_base = Domains.analyze(doc2)
+    assert MapSet.member?(dm2_base.clock_advance_vars, "t")
+
+    fsm2 =
+      Compiler.compile(doc2, %Options{
+        domain_overrides: %{"t" => [0]},
+        use_liveness: true,
+        use_data_liveness: true,
+        include_ir_schema: false
+      })
+
+    assert {0, 0, 0, 0, []} = Verifier.check_fsm_well_formed(fsm2)
+    refute Enum.any?(fsm2["alphabet"], &String.starts_with?(&1, "time.advance."))
+  end
+
+  test "cross-type reassignment within a microstep taints variable and does NOT must-kill downstream arithmetic" do
+    cases = [
+      {"'hello'", "-x"},
+      {"true", "x + 1"}
+    ]
+
+    for {bad_val, arith_expr} <- cases do
+      xml = """
+      <?xml version="1.0" encoding="UTF-8"?>
+      <scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" initial="S0">
+        <datamodel>
+          <data id="x" expr="0"/>
+          <data id="y" expr="0"/>
+          <data id="z" expr="0"/>
+        </datamodel>
+        <state id="S0">
+          <transition event="inc" cond="z &lt; 1 &amp;&amp; x &lt; 1" target="S0">
+            <assign location="z" expr="z + 1"/>
+          </transition>
+          <transition event="go" target="S1">
+            <assign location="x" expr="#{bad_val}"/>
+            <assign location="z" expr="#{arith_expr}"/>
+            <assign location="y" expr="z"/>
+          </transition>
+        </state>
+        <state id="S1">
+          <transition event="check" cond="y == 1 &amp;&amp; z == 1" target="S2"/>
+        </state>
+        <state id="S2"/>
+      </scxml>
+      """
+
+      doc = Parser.parse(xml)
+      dm = Domains.analyze(doc)
+      {live_data, guard_vars} = Liveness.compute_data(doc, dm)
+
+      assert MapSet.member?(Map.fetch!(live_data, ["S0"]), "z")
+
+      fsm_dl =
+        Compiler.compile(doc, %Options{
+          use_liveness: true,
+          use_data_liveness: true,
+          include_ir_schema: false
+        })
+
+      fsm_hp =
+        Compiler.compile(doc, %Options{
+          use_liveness: false,
+          include_ir_schema: false
+        })
+
+      smap_hp = Algorithms.index_fsm(fsm_hp)
+      smap_dl = Algorithms.index_fsm(fsm_dl)
+
+      project_id = fn full_state ->
+        cfg = full_state["config"]
+        live_d_keys = Map.fetch!(live_data, cfg)
+
+        data =
+          guard_vars
+          |> Enum.filter(&MapSet.member?(live_d_keys, &1))
+          |> Enum.map(&{&1, Map.fetch!(full_state["data"], &1)})
+
+        c_part = "C[" <> Enum.join(cfg, ",") <> "]"
+
+        id =
+          if data == [] do
+            c_part
+          else
+            c_part <> "|D[" <> Enum.map_join(data, ",", fn {k, v} -> "#{k}=#{encode_val(v)}" end) <> "]"
+          end
+
+        {id, Map.new(data)}
+      end
+
+      {init_proj_id, _} = project_id.(smap_hp[fsm_hp["initial"]])
+      assert init_proj_id == fsm_dl["initial"]
+
+      for {_sid, st_hp} <- smap_hp do
+        {proj_id, exp_data} = project_id.(st_hp)
+        st_dl = Map.fetch!(smap_dl, proj_id)
+        assert st_dl["data"] == exp_data
+
+        trs_hp =
+          st_hp["transitions"]
+          |> Enum.map(fn t ->
+            {tgt_id, _} = project_id.(smap_hp[t["target"]])
+            {t["input"], t["kind"], t["output"], tgt_id}
+          end)
+          |> Enum.sort()
+
+        trs_dl =
+          st_dl["transitions"]
+          |> Enum.map(fn t -> {t["input"], t["kind"], t["output"], t["target"]} end)
+          |> Enum.sort()
+
+        assert trs_hp == trs_dl,
+               "Bisimulation mismatch for #{bad_val} / #{arith_expr} at #{st_hp["state"]}"
+      end
+    end
   end
 
   defp encode_val(true), do: "true"

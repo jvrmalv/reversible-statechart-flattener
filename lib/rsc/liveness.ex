@@ -1,15 +1,20 @@
 defmodule RSC.Liveness do
   @moduledoc """
-  Sound backward-fixpoint liveness over-approximation on history registers over
-  the guard-free reachable control-configuration graph.
+  Sound backward-fixpoint liveness over-approximation on history registers and
+  guard-relevant data variables over the guard-free reachable
+  control-configuration graph.
 
   For every reachable control configuration `C` in the over-approximated graph
-  `(V_C, E_C)`, computes the least fixpoint `Live(C)` of history pseudo-states
-  whose stored value may still be consulted on some future structural path before
-  being overwritten (killed) when `P_h` is exited (`R \ K`).
+  `(V_C, E_C)`:
+  - `Live_H(C)` computes the least fixpoint of history pseudo-states whose
+    stored value may still be consulted before being overwritten (`R_H \\ K_H`).
+  - `Live_D(C)` computes the least fixpoint of guard-relevant data variables
+    `v in V_G` whose stored value may be read in guards, targetless actions,
+    clock-advance transitions, or microstep statement summaries before being
+    must-killed by a closed assignment (`R_D^pre \\ K_D`).
   """
 
-  alias RSC.{IR, Semantics}
+  alias RSC.{Domains, Expr, IR, Semantics}
   alias RSC.IR.Doc
 
   @spec compute(Doc.t()) :: {%{Semantics.config() => MapSet.t(String.t())}, [String.t()]}
@@ -34,7 +39,7 @@ defmodule RSC.Liveness do
   def control_graph(%Doc{} = doc, histories \\ nil) do
     all_h = histories || all_histories(doc)
     {init_cfg, _, _} = Semantics.compute_initial_entry_set(doc)
-    {visited_cfgs, edges} = explore_control_graph(init_cfg, all_h, doc)
+    {visited_cfgs, edges, _cfg_meta} = explore_control_graph(init_cfg, all_h, doc)
 
     live_map =
       if all_h == [] do
@@ -46,6 +51,49 @@ defmodule RSC.Liveness do
     {init_cfg, visited_cfgs, edges, live_map, all_h}
   end
 
+  @doc """
+  Computes backward-fixpoint data-variable liveness `Live_D(C)` for `doc`
+  given `dm` (or `Domains.analyze(doc)` if `nil`).
+  Returns `{live_data_map, dm.guard_vars}`.
+  """
+  @spec compute_data(Doc.t(), Domains.t() | nil) ::
+          {%{Semantics.config() => MapSet.t(String.t())}, [String.t()]}
+  def compute_data(%Doc{} = doc, dm \\ nil) do
+    res = compute_all(doc, dm)
+    {res.live_data, res.guard_vars}
+  end
+
+  @doc """
+  Computes the guard-free control-configuration graph and both backward
+  liveness maps (`Live_H(C)` and `Live_D(C)`) in a single graph exploration.
+  """
+  @spec compute_all(Doc.t(), Domains.t() | nil) :: map()
+  def compute_all(%Doc{} = doc, dm \\ nil) do
+    dm = dm || Domains.analyze(doc)
+    all_h = all_histories(doc)
+    {init_cfg, _, _} = Semantics.compute_initial_entry_set(doc)
+    {visited_cfgs, edges, cfg_meta} = explore_control_graph(init_cfg, all_h, doc)
+
+    live_history =
+      if all_h == [] do
+        Map.new(visited_cfgs, &{&1, MapSet.new()})
+      else
+        fixpoint(visited_cfgs, edges, Map.new(visited_cfgs, &{&1, MapSet.new()}))
+      end
+
+    live_data = compute_data_liveness(visited_cfgs, cfg_meta, dm, doc)
+
+    %{
+      init_cfg: init_cfg,
+      visited_cfgs: visited_cfgs,
+      edges: edges,
+      live_history: live_history,
+      all_histories: all_h,
+      live_data: live_data,
+      guard_vars: dm.guard_vars
+    }
+  end
+
   defp all_histories(doc) do
     doc.nodes
     |> Map.values()
@@ -55,13 +103,13 @@ defmodule RSC.Liveness do
   end
 
   defp explore_control_graph(init_cfg, all_histories, doc) do
-    do_explore(:queue.from_list([init_cfg]), MapSet.new([init_cfg]), %{}, all_histories, doc)
+    do_explore(:queue.from_list([init_cfg]), MapSet.new([init_cfg]), %{}, %{}, all_histories, doc)
   end
 
-  defp do_explore(queue, visited, edges, all_histories, doc) do
+  defp do_explore(queue, visited, edges, cfg_meta, all_histories, doc) do
     case :queue.out(queue) do
       {:empty, _} ->
-        {MapSet.to_list(visited), edges}
+        {MapSet.to_list(visited), edges, cfg_meta}
 
       {{:value, cfg}, rest} ->
         active = Semantics.active_ancestors(cfg, doc)
@@ -79,7 +127,7 @@ defmodule RSC.Liveness do
             end)
           end)
 
-        single_edges =
+        single_outcomes =
           Enum.flat_map(cand_transitions, fn t ->
             if t.resolved_targets == [] do
               []
@@ -89,13 +137,15 @@ defmodule RSC.Liveness do
           end)
 
         # Also include joint non-conflicting orthogonal transitions across matching triggers
-        joint_edges =
+        joint_outcomes =
           cand_transitions
           |> Enum.filter(&(&1.resolved_targets != []))
           |> collect_joint_groups(cfg, doc)
           |> Enum.flat_map(&build_edge_outcomes(&1, cfg, active, all_histories, doc))
 
-        cfg_edges = single_edges ++ joint_edges
+        all_outcomes = single_outcomes ++ joint_outcomes
+        cfg_edges = Enum.map(all_outcomes, fn {edge, _data_info} -> edge end)
+        data_edges = Enum.map(all_outcomes, fn {_edge, data_info} -> data_info end)
 
         {q2, v2} =
           Enum.reduce(cfg_edges, {rest, visited}, fn {dst_cfg, _rp, _ks, _meta}, {qa, va} ->
@@ -106,7 +156,8 @@ defmodule RSC.Liveness do
             end
           end)
 
-        do_explore(q2, v2, Map.put(edges, cfg, cfg_edges), all_histories, doc)
+        meta_entry = %{cand_transitions: cand_transitions, data_edges: data_edges}
+        do_explore(q2, v2, Map.put(edges, cfg, cfg_edges), Map.put(cfg_meta, cfg, meta_entry), all_histories, doc)
     end
   end
 
@@ -238,13 +289,33 @@ defmodule RSC.Liveness do
       fired: Enum.map(trans_group, & &1.trans_id)
     }
 
+    ordered_exits = Enum.sort_by(exit_all, &(-Map.fetch!(doc.nodes, &1).doc_order))
+    ordered_trans = Enum.sort_by(trans_group, & &1.doc_order)
+    hist_reads = Enum.sort_by(reads_set, &Map.fetch!(doc.nodes, &1).doc_order)
+
     Enum.map(tgt_opts, fn topt ->
       dst_cfg =
         (rem_leaves ++ topt)
         |> Enum.uniq()
         |> Enum.sort_by(&Map.fetch!(doc.nodes, &1).doc_order)
 
-      {dst_cfg, read_pre, kill_set, meta}
+      entered_nodes =
+        dst_cfg
+        |> Semantics.active_ancestors(doc)
+        |> MapSet.difference(remaining)
+        |> Enum.sort_by(&Map.fetch!(doc.nodes, &1).doc_order)
+
+      edge = {dst_cfg, read_pre, kill_set, meta}
+
+      data_info = %{
+        dst_cfg: dst_cfg,
+        ordered_exits: ordered_exits,
+        ordered_trans: ordered_trans,
+        entered_nodes: entered_nodes,
+        hist_reads: hist_reads
+      }
+
+      {edge, data_info}
     end)
   end
 
@@ -408,5 +479,388 @@ defmodule RSC.Liveness do
       end)
 
     if changed, do: fixpoint(cfgs, edges, live2), else: live2
+  end
+
+  defp compute_data_liveness(visited_cfgs, cfg_meta, dm, doc) do
+    if dm.guard_vars == [] do
+      Map.new(visited_cfgs, &{&1, MapSet.new()})
+    else
+      v_g = MapSet.new(dm.guard_vars)
+
+      clock_reads =
+        dm.clock_advance_vars
+        |> Enum.filter(fn wv ->
+          MapSet.member?(v_g, wv) and length(Map.get(dm.domains, wv, [])) > 1
+        end)
+        |> MapSet.new()
+
+      read_cond_map =
+        Map.new(visited_cfgs, fn cfg ->
+          meta = Map.fetch!(cfg_meta, cfg)
+          {cfg, compute_read_cond(meta.cand_transitions, clock_reads, v_g, dm.domains)}
+        end)
+
+      data_edges =
+        Map.new(visited_cfgs, fn cfg ->
+          meta = Map.fetch!(cfg_meta, cfg)
+          rc = Map.fetch!(read_cond_map, cfg)
+
+          edges_for_cfg =
+            Enum.map(meta.data_edges, fn d ->
+              {r_seq, k_must} = summarize_edge(d, v_g, doc, dm.domains)
+              {d.dst_cfg, MapSet.union(rc, r_seq), k_must}
+            end)
+
+          {cfg, edges_for_cfg}
+        end)
+
+      fixpoint_data(visited_cfgs, data_edges, read_cond_map)
+    end
+  end
+
+  defp compute_read_cond(cand_transitions, clock_reads, v_g, domains) do
+    Enum.reduce(cand_transitions, clock_reads, fn t, acc ->
+      acc1 =
+        if t.cond != nil do
+          t.cond
+          |> Expr.extract_identifiers()
+          |> MapSet.intersection(v_g)
+          |> MapSet.union(acc)
+        else
+          acc
+        end
+
+      if t.resolved_targets == [] do
+        {r_act, _k_act, _tainted} =
+          seq_stmts(t.actions, MapSet.new(), MapSet.new(), MapSet.new(), v_g, domains)
+
+        MapSet.union(acc1, r_act)
+      else
+        acc1
+      end
+    end)
+  end
+
+  defp summarize_edge(d, v_g, doc, domains) do
+    # 1. onexit_blocks of ordered_exits (reverse doc_order)
+    {rp1, km1, t1} =
+      Enum.reduce(d.ordered_exits, {MapSet.new(), MapSet.new(), MapSet.new()}, fn qp, {rp, km, tnt} ->
+        node = Map.fetch!(doc.nodes, qp)
+
+        Enum.reduce(node.onexit_blocks, {rp, km, tnt}, fn blk, {r_a, k_a, t_a} ->
+          seq_stmts(blk, r_a, k_a, t_a, v_g, domains)
+        end)
+      end)
+
+    # 2. transition actions (in doc_order)
+    {rp2, km2, t2} =
+      Enum.reduce(d.ordered_trans, {rp1, km1, t1}, fn t, {rp, km, tnt} ->
+        seq_stmts(t.actions, rp, km, tnt, v_g, domains)
+      end)
+
+    # 3. onentry_blocks of entered_nodes (in doc_order) + may-read initial_decl.actions
+    {rp3, km3, t3} =
+      Enum.reduce(d.entered_nodes, {rp2, km2, t2}, fn qp, {rp, km, tnt} ->
+        node = Map.fetch!(doc.nodes, qp)
+
+        {rp_a, km_a, t_a} =
+          Enum.reduce(node.onentry_blocks, {rp, km, tnt}, fn blk, {r_a, k_a, tt_a} ->
+            seq_stmts(blk, r_a, k_a, tt_a, v_g, domains)
+          end)
+
+        if node.initial_decl && node.initial_decl.actions != [] do
+          {rp_b, _ignored_km, t_b} =
+            seq_stmts(node.initial_decl.actions, rp_a, km_a, t_a, v_g, domains)
+
+          {rp_b, km_a, MapSet.union(t_a, t_b)}
+        else
+          {rp_a, km_a, t_a}
+        end
+      end)
+
+    # 4. may-read default_hist_actions from reachable :history nodes (no must-kill)
+    {rp4, _t4} =
+      Enum.reduce(d.hist_reads, {rp3, t3}, fn h_qp, {rp, tnt} ->
+        h_node = Map.fetch!(doc.nodes, h_qp)
+
+        case h_node.transitions do
+          [def_t | _] when def_t.actions != [] ->
+            {rp_h, _ignored_km, t_h} = seq_stmts(def_t.actions, rp, km3, tnt, v_g, domains)
+            {rp_h, MapSet.union(tnt, t_h)}
+
+          _ ->
+            {rp, tnt}
+        end
+      end)
+
+    {rp4, km3}
+  end
+
+  defp seq_stmts(stmts, r_pre, k_must, tainted, v_g, domains) do
+    Enum.reduce(stmts, {r_pre, k_must, tainted}, fn stmt, {rp, km, tnt} ->
+      seq_stmt(stmt, rp, km, tnt, v_g, domains)
+    end)
+  end
+
+  defp seq_stmt({:assign, loc, expr}, rp, km, tainted, v_g, domains) do
+    reads = Expr.extract_identifiers(expr) |> MapSet.intersection(v_g)
+    rp2 = MapSet.union(rp, MapSet.difference(reads, km))
+    closed = closed_expr?(expr, v_g, domains, tainted)
+
+    km2 =
+      if MapSet.member?(v_g, loc) and closed do
+        MapSet.put(km, loc)
+      else
+        km
+      end
+
+    pure_for_loc? =
+      if closed do
+        dom = if is_map(domains), do: Map.get(domains, loc, []), else: []
+
+        cond do
+          dom != [] and Enum.all?(dom, &is_number/1) ->
+            expr_guaranteed_numeric?(expr, domains, tainted)
+
+          dom != [] and Enum.all?(dom, &is_binary/1) ->
+            expr_guaranteed_string?(expr, domains, tainted)
+
+          true ->
+            false
+        end
+      else
+        false
+      end
+
+    tainted2 =
+      if pure_for_loc? do
+        MapSet.delete(tainted, loc)
+      else
+        MapSet.put(tainted, loc)
+      end
+
+    {rp2, km2, tainted2}
+  end
+
+  defp seq_stmt({:if, branches}, rp, km, tainted, v_g, domains) do
+    rp_conds =
+      Enum.reduce(branches, rp, fn
+        {nil, _body}, acc ->
+          acc
+
+        {cond_expr, _body}, acc ->
+          c_reads = Expr.extract_identifiers(cond_expr) |> MapSet.intersection(v_g)
+          MapSet.union(acc, MapSet.difference(c_reads, km))
+      end)
+
+    {rp_all, k_branches, tainted_out} =
+      Enum.reduce(branches, {rp_conds, [], tainted}, fn {_c, body}, {rp_acc, kb_acc, t_acc} ->
+        {rb, kb, tb} = seq_stmts(body, rp_acc, km, tainted, v_g, domains)
+        {rb, [kb | kb_acc], MapSet.union(t_acc, tb)}
+      end)
+
+    has_else = branches != [] and elem(List.last(branches), 0) == nil
+
+    all_conds_closed =
+      Enum.all?(branches, fn
+        {nil, _body} -> true
+        {c, _body} -> closed_expr?(c, v_g, domains, tainted)
+      end)
+
+    km_out =
+      if has_else and all_conds_closed and k_branches != [] do
+        Enum.reduce(k_branches, &MapSet.intersection/2)
+      else
+        km
+      end
+
+    {rp_all, km_out, tainted_out}
+  end
+
+  defp seq_stmt({:send, m}, rp, km, tainted, v_g, _domains) do
+    rp2 =
+      [m[:eventexpr], m[:delayexpr], m[:content_expr]]
+      |> Enum.reject(&is_nil/1)
+      |> Enum.reduce(rp, fn expr, acc ->
+        reads = Expr.extract_identifiers(expr) |> MapSet.intersection(v_g)
+        MapSet.union(acc, MapSet.difference(reads, km))
+      end)
+
+    {rp2, km, tainted}
+  end
+
+  defp seq_stmt({:log, _label, expr}, rp, km, tainted, v_g, _domains) do
+    if expr != nil do
+      reads = Expr.extract_identifiers(expr) |> MapSet.intersection(v_g)
+      {MapSet.union(rp, MapSet.difference(reads, km)), km, tainted}
+    else
+      {rp, km, tainted}
+    end
+  end
+
+  defp seq_stmt(_other, rp, km, tainted, _v_g, _domains), do: {rp, km, tainted}
+
+  defp closed_expr?(nil, _v_g, _domains, _tainted), do: true
+
+  defp closed_expr?(expr, v_g, domains, tainted) when is_binary(expr) do
+    if String.trim(expr) == "" do
+      true
+    else
+      not Expr.uses_external_call?(expr) and
+        not Expr.uses_event_data?(expr) and
+        MapSet.subset?(Expr.extract_identifiers(expr), v_g) and
+        case Expr.parse(expr) do
+          {:ok, ast} -> safe_closed_ast?(ast, domains, tainted)
+          {:error, _} -> false
+        end
+    end
+  end
+
+  defp expr_guaranteed_numeric?(nil, _domains, _tainted), do: false
+
+  defp expr_guaranteed_numeric?(expr, domains, tainted) when is_binary(expr) do
+    if String.trim(expr) == "" do
+      false
+    else
+      case Expr.parse(expr) do
+        {:ok, ast} -> guaranteed_numeric_ast?(ast, domains, tainted)
+        {:error, _} -> false
+      end
+    end
+  end
+
+  defp expr_guaranteed_string?(nil, _domains, _tainted), do: false
+
+  defp expr_guaranteed_string?(expr, domains, tainted) when is_binary(expr) do
+    if String.trim(expr) == "" do
+      false
+    else
+      case Expr.parse(expr) do
+        {:ok, ast} -> guaranteed_string_ast?(ast, domains, tainted)
+        {:error, _} -> false
+      end
+    end
+  end
+
+  defp guaranteed_numeric_ast?({:lit, n}, _domains, _tainted) when is_number(n), do: true
+
+  defp guaranteed_numeric_ast?({:var, name}, domains, tainted)
+       when name not in ["_event", "Math", "In"] and is_map(domains) do
+    if MapSet.member?(tainted, name) do
+      false
+    else
+      dom = Map.get(domains, name, [])
+      dom != [] and Enum.all?(dom, &is_number/1)
+    end
+  end
+
+  defp guaranteed_numeric_ast?({:call, {:attr, {:var, "Math"}, fn_name}, [arg]}, domains, tainted)
+       when fn_name in ["floor", "ceil", "abs", "round"],
+       do: guaranteed_numeric_ast?(arg, domains, tainted)
+
+  defp guaranteed_numeric_ast?({:unary, op, operand}, domains, tainted) when op in ["-", "+"],
+    do: guaranteed_numeric_ast?(operand, domains, tainted)
+
+  defp guaranteed_numeric_ast?({:bin, op, l, r}, domains, tainted) when op in ["+", "-", "*"],
+    do: guaranteed_numeric_ast?(l, domains, tainted) and guaranteed_numeric_ast?(r, domains, tainted)
+
+  defp guaranteed_numeric_ast?({:bin, op, l, {:lit, n}}, domains, tainted)
+       when op in ["/", "%"] and is_number(n) and n != 0,
+       do: guaranteed_numeric_ast?(l, domains, tainted)
+
+  defp guaranteed_numeric_ast?({:ternary, c, t, f}, domains, tainted) do
+    safe_closed_ast?(c, domains, tainted) and
+      guaranteed_numeric_ast?(t, domains, tainted) and
+      guaranteed_numeric_ast?(f, domains, tainted)
+  end
+
+  defp guaranteed_numeric_ast?(_, _domains, _tainted), do: false
+
+  defp guaranteed_string_ast?({:lit, s}, _domains, _tainted) when is_binary(s), do: true
+
+  defp guaranteed_string_ast?({:var, name}, domains, tainted)
+       when name not in ["_event", "Math", "In"] and is_map(domains) do
+    if MapSet.member?(tainted, name) do
+      false
+    else
+      dom = Map.get(domains, name, [])
+      dom != [] and Enum.all?(dom, &is_binary/1)
+    end
+  end
+
+  defp guaranteed_string_ast?({:bin, "+", l, r}, domains, tainted) do
+    (guaranteed_string_ast?(l, domains, tainted) and safe_closed_ast?(r, domains, tainted)) or
+      (safe_closed_ast?(l, domains, tainted) and guaranteed_string_ast?(r, domains, tainted))
+  end
+
+  defp guaranteed_string_ast?({:ternary, c, t, f}, domains, tainted) do
+    safe_closed_ast?(c, domains, tainted) and
+      guaranteed_string_ast?(t, domains, tainted) and
+      guaranteed_string_ast?(f, domains, tainted)
+  end
+
+  defp guaranteed_string_ast?(_, _domains, _tainted), do: false
+
+  defp safe_closed_ast?({:lit, val}, _domains, _tainted), do: val != :unknown
+  defp safe_closed_ast?({:var, name}, _domains, _tainted), do: name not in ["_event", "Math", "In"]
+
+  defp safe_closed_ast?({:call, {:var, "In"}, [{:lit, s}]}, _domains, _tainted) when is_binary(s),
+    do: true
+
+  defp safe_closed_ast?({:call, {:attr, {:var, "Math"}, fn_name}, [arg]}, domains, tainted)
+       when fn_name in ["floor", "ceil", "abs", "round"],
+       do: guaranteed_numeric_ast?(arg, domains, tainted)
+
+  defp safe_closed_ast?({:unary, "!", op}, domains, tainted),
+    do: safe_closed_ast?(op, domains, tainted)
+
+  defp safe_closed_ast?({:unary, op, opnd}, domains, tainted) when op in ["-", "+"],
+    do: guaranteed_numeric_ast?(opnd, domains, tainted)
+
+  defp safe_closed_ast?({:bin, op, l, r}, domains, tainted)
+       when op in ["&&", "||", "===", "!==", "==", "!=", "<", "<=", ">", ">="],
+       do: safe_closed_ast?(l, domains, tainted) and safe_closed_ast?(r, domains, tainted)
+
+  defp safe_closed_ast?({:bin, "+", l, r}, domains, tainted) do
+    (guaranteed_numeric_ast?(l, domains, tainted) and guaranteed_numeric_ast?(r, domains, tainted)) or
+      (guaranteed_string_ast?(l, domains, tainted) and safe_closed_ast?(r, domains, tainted)) or
+      (safe_closed_ast?(l, domains, tainted) and guaranteed_string_ast?(r, domains, tainted))
+  end
+
+  defp safe_closed_ast?({:bin, op, l, r}, domains, tainted) when op in ["-", "*"],
+    do: guaranteed_numeric_ast?(l, domains, tainted) and guaranteed_numeric_ast?(r, domains, tainted)
+
+  defp safe_closed_ast?({:bin, op, l, {:lit, n}}, domains, tainted)
+       when op in ["/", "%"] and is_number(n) and n != 0,
+       do: guaranteed_numeric_ast?(l, domains, tainted)
+
+  defp safe_closed_ast?({:ternary, c, t, f}, domains, tainted),
+    do:
+      safe_closed_ast?(c, domains, tainted) and
+        safe_closed_ast?(t, domains, tainted) and
+        safe_closed_ast?(f, domains, tainted)
+
+  defp safe_closed_ast?(_, _domains, _tainted), do: false
+
+  defp fixpoint_data(cfgs, data_edges, live) do
+    {live2, changed} =
+      Enum.reduce(cfgs, {live, false}, fn cfg, {acc, chg} ->
+        cur = Map.fetch!(acc, cfg)
+
+        next =
+          Enum.reduce(Map.get(data_edges, cfg, []), cur, fn {dst_cfg, read_pre, kill_set}, c_acc ->
+            dst_live = Map.fetch!(acc, dst_cfg)
+            needed = MapSet.union(read_pre, MapSet.difference(dst_live, kill_set))
+            MapSet.union(c_acc, needed)
+          end)
+
+        if MapSet.equal?(next, cur) do
+          {acc, chg}
+        else
+          {Map.put(acc, cfg, next), true}
+        end
+      end)
+
+    if changed, do: fixpoint_data(cfgs, data_edges, live2), else: live2
   end
 end
