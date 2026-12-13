@@ -53,7 +53,7 @@ mix run scripts/generate_visualizer.exs
 
 ## Interactive Conversion Studio
 
-Open [benchmarks/outputs/visualizer.html](benchmarks/outputs/visualizer.html) in any browser (zero external CDN dependencies, 100% offline-ready):
+Open the [live GitHub Pages studio](https://jvrmalv.github.io/reversible-statechart-flattener/) or open [benchmarks/outputs/visualizer.html](benchmarks/outputs/visualizer.html) locally in any browser (zero external CDN dependencies, 100% offline-ready):
 1. **Statechart ↔ Flat RCT-FSM**: Synchronized hierarchical SCXML diagram (composite boxes, dashed `<parallel>` orthogonal lanes, `H`/`H*` badges) paired with a zoomable/searchable flat RCT-FSM SVG (or 64-config Control Quotient for Watch). Clicking nodes inspects `C`, guard data `D`, live history registers `H` vs `Live(C)`, and enables interactive step traversal.
 2. **Use-Case Replay & Live Harel Watch Simulator**: Step-by-step playback of verified flat-FSM use cases replayed on SCXML, with variable diff highlighting, output action stream, and a live Citizen Quartz LCD watch face for `M8_HarelWatch`.
 3. **Lossless SCXML Reversibility**: Side-by-side Original vs Decompiled SCXML diff viewer plus browsable Layer-2 factored schema tables (Domains, Backward History Liveness `Live(C)`, Transition Catalog).
@@ -61,8 +61,8 @@ Open [benchmarks/outputs/visualizer.html](benchmarks/outputs/visualizer.html) in
 
 ## Documentation
 
+- [Interactive Conversion Visualizer (GitHub Pages)](https://jvrmalv.github.io/reversible-statechart-flattener/)
 - [Interactive Conversion Visualizer (`benchmarks/outputs/visualizer.html`)](benchmarks/outputs/visualizer.html)
-
 - [Architecture & Feature Mapping (`docs/ARCHITECTURE_AND_MAPPING.md`)](docs/ARCHITECTURE_AND_MAPPING.md)
 - [Progressive Examples & Harel Watch Walkthrough (`docs/EXAMPLES_WALKTHROUGH.md`)](docs/EXAMPLES_WALKTHROUGH.md)
 - [Generated Benchmark Report (`benchmarks/outputs/benchmark_report.md`)](benchmarks/outputs/benchmark_report.md)
