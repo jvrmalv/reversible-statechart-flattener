@@ -50,9 +50,10 @@ defmodule RSC.Domains do
 
     all_var_names = MapSet.new(Map.keys(initial_data))
 
+    reachable_trans = reachable_transitions(doc)
+
     trans_conds =
-      doc.transitions
-      |> Map.values()
+      reachable_trans
       |> Enum.map(& &1.cond)
       |> Enum.reject(&is_nil/1)
 
@@ -72,6 +73,14 @@ defmodule RSC.Domains do
         MapSet.union(acc, MapSet.intersection(Expr.extract_identifiers(c), all_var_names))
       end)
 
+    control_trans_conds =
+      reachable_trans
+      |> Enum.reject(&pure_display_tick?(&1, guard_var_set))
+      |> Enum.map(& &1.cond)
+      |> Enum.reject(&is_nil/1)
+
+    control_conds = control_trans_conds ++ if_conds
+
     guard_vars = guard_var_set |> MapSet.to_list() |> Enum.sort()
     display_vars = MapSet.difference(all_var_names, guard_var_set) |> MapSet.to_list() |> Enum.sort()
 
@@ -79,6 +88,7 @@ defmodule RSC.Domains do
     mutable_guard_vars = Enum.filter(guard_vars, &MapSet.member?(assigned_vars, &1))
 
     preds = Enum.flat_map(all_conds, &Expr.extract_numeric_predicates/1)
+    control_preds = Enum.flat_map(control_conds, &Expr.extract_numeric_predicates/1)
 
     eq_neighbors =
       Enum.reduce(preds, Map.new(guard_vars, &{&1, MapSet.new()}), fn
@@ -137,6 +147,7 @@ defmodule RSC.Domains do
                 Map.get(initial_data, v),
                 initial_data,
                 preds,
+                control_preds,
                 assign_pairs,
                 eq_neighbors,
                 max_concrete_int_span
@@ -147,18 +158,63 @@ defmodule RSC.Domains do
         end
       end)
 
-    # Propagate canonical positive witness across eq_var/assignment-flow edges
-    # for variables with only trivial `v > 0` / `v == 0` / `eq_var` comparisons.
+    # Directed assignment-flow witness closure: propagate full witness domains across
+    # integer assignment edges so copy-back loops (e.g. time -> time_set -> time)
+    # never snap intermediate registers to a narrower domain.
     base_witnesses = witness_vars
 
+    assigned_consts_map =
+      Map.new(guard_vars, fn v ->
+        init_v = Map.get(initial_data, v)
+        base_set = if is_integer(init_v), do: MapSet.new([init_v]), else: MapSet.new()
+
+        consts =
+          Enum.reduce(assign_pairs, base_set, fn
+            {^v, expr}, acc ->
+              case Expr.eval(expr, initial_data) do
+                val when is_integer(val) -> MapSet.put(acc, val)
+                _ -> acc
+              end
+
+            _, acc ->
+              acc
+          end)
+
+        {v, consts |> MapSet.to_list() |> Enum.sort()}
+      end)
+
+    copy_edges =
+      assign_pairs
+      |> Enum.flat_map(fn {dst, expr} ->
+        if MapSet.member?(guard_var_set, dst) and is_integer(Map.get(initial_data, dst)) and
+             not Map.has_key?(overrides, dst) do
+          expr
+          |> Expr.extract_identifiers()
+          |> MapSet.intersection(guard_var_set)
+          |> Enum.filter(fn src ->
+            src != dst and is_integer(Map.get(initial_data, src))
+          end)
+          |> Enum.map(fn src -> {src, dst} end)
+        else
+          []
+        end
+      end)
+      |> Enum.uniq()
+
+    {domains, witness_vars} =
+      propagate_copy_flow(domains, witness_vars, copy_edges, preds, assigned_consts_map)
+
+    # Fallback: propagate canonical positive witness across eq_var/assignment-flow edges
+    # for variables not yet covered by directed copy flow that have only trivial
+    # `v > 0` / `v == 0` / `eq_var` comparisons.
     {domains, witness_vars} =
       Enum.reduce(guard_vars, {domains, witness_vars}, fn v, {dom_acc, wit_acc} ->
         v_own_cmps = for {:cmp, ^v, info} <- preds, do: info
         v_own_mods = for {:mod, ^v, info} <- preds, do: info
         trivial_cmps = Enum.all?(v_own_cmps, fn {_op, num} -> num == 0 end)
 
-        if Map.has_key?(overrides, v) or not MapSet.member?(assigned_vars, v) or
-             not trivial_cmps or v_own_mods != [] do
+        if Map.has_key?(overrides, v) or MapSet.member?(wit_acc, v) or
+             not MapSet.member?(assigned_vars, v) or not trivial_cmps or v_own_mods != [] do
           {dom_acc, wit_acc}
         else
           two_hop = get_two_hop(flow_neighbors, v)
@@ -335,9 +391,11 @@ defmodule RSC.Domains do
     s2 |> MapSet.to_list() |> Enum.sort()
   end
 
-  defp infer_int_domain(v, init_val, initial_data, preds, assign_pairs, eq_neighbors, max_span) do
+  defp infer_int_domain(v, init_val, initial_data, preds, control_preds, assign_pairs, eq_neighbors, max_span) do
     v_cmps = for {:cmp, ^v, info} <- preds, do: info
     v_mods = for {:mod, ^v, info} <- preds, do: info
+    v_ctrl_cmps = for {:cmp, ^v, info} <- control_preds, do: info
+    v_ctrl_mods = for {:mod, ^v, info} <- control_preds, do: info
 
     assigned_consts =
       Enum.reduce(assign_pairs, if(is_integer(init_val), do: MapSet.new([init_val]), else: MapSet.new()), fn
@@ -356,12 +414,23 @@ defmodule RSC.Domains do
     large_const = Enum.any?(assigned_consts, fn c -> abs(c) >= 100 end)
 
     if large_mod or large_thresh or large_const do
+      ctrl_large_mod = Enum.any?(v_ctrl_mods, fn {m, _r} -> m >= 20 end)
+      ctrl_large_thresh = Enum.any?(v_ctrl_cmps, fn {_op, num} -> abs(num) >= 100 end)
+
+      {wit_cmps, wit_mods} =
+        if (v_ctrl_cmps != [] or v_ctrl_mods != []) and
+             (ctrl_large_mod or ctrl_large_thresh or large_const) do
+          {v_ctrl_cmps, v_ctrl_mods}
+        else
+          {v_cmps, v_mods}
+        end
+
       pts =
         MapSet.new(if(is_integer(init_val), do: [init_val], else: []))
         |> MapSet.union(assigned_consts)
 
       pts =
-        Enum.reduce(v_cmps, pts, fn {op, num}, acc ->
+        Enum.reduce(wit_cmps, pts, fn {op, num}, acc ->
           cond do
             op in [">=", "<"] ->
               acc |> MapSet.put(num) |> maybe_put(if(num > 0, do: num - 1, else: nil))
@@ -375,7 +444,7 @@ defmodule RSC.Domains do
         end)
 
       pts =
-        Enum.reduce(v_mods, pts, fn {m, r}, acc ->
+        Enum.reduce(wit_mods, pts, fn {m, r}, acc ->
           w_pos = if r > 0, do: r, else: m
           acc |> MapSet.put(w_pos) |> MapSet.put(rem(r + 1, m))
         end)
@@ -392,7 +461,7 @@ defmodule RSC.Domains do
         pts
         |> Enum.sort()
         |> Enum.reduce(%{}, fn p, acc ->
-          sig = pred_signature(p, v_cmps, v_mods)
+          sig = pred_signature(p, wit_cmps, wit_mods)
           Map.put_new(acc, sig, p)
         end)
         |> Map.values()
@@ -404,7 +473,7 @@ defmodule RSC.Domains do
         |> maybe_put(if(is_integer(init_val), do: init_val, else: nil))
 
       dedup =
-        Enum.reduce(v_mods, dedup, fn {m, r}, acc ->
+        Enum.reduce(wit_mods, dedup, fn {m, r}, acc ->
           MapSet.put(acc, if(r > 0, do: r, else: m))
         end)
 
@@ -536,6 +605,86 @@ defmodule RSC.Domains do
 
   defp maybe_put(set, nil), do: set
   defp maybe_put(set, v), do: MapSet.put(set, v)
+
+  defp reachable_transitions(%Doc{} = doc) do
+    doc.nodes
+    |> Map.values()
+    |> Enum.flat_map(fn node ->
+      {kept, _shadowed} =
+        node.transitions
+        |> Enum.sort_by(& &1.doc_order)
+        |> Enum.reduce({[], MapSet.new()}, fn t, {acc, shadowed} ->
+          bucket =
+            cond do
+              is_nil(t.event) and t.resolved_targets == [] -> :cycle_tick
+              is_nil(t.event) -> :eventless
+              true -> {:event, t.event}
+            end
+
+          if MapSet.member?(shadowed, bucket) do
+            {acc, shadowed}
+          else
+            shadowed2 = if is_nil(t.cond), do: MapSet.put(shadowed, bucket), else: shadowed
+            {[t | acc], shadowed2}
+          end
+        end)
+
+      Enum.reverse(kept)
+    end)
+  end
+
+  defp pure_display_tick?(t, guard_var_set) do
+    is_nil(t.event) and t.resolved_targets == [] and only_display_writes?(t.actions, guard_var_set)
+  end
+
+  defp only_display_writes?([], _gv), do: true
+
+  defp only_display_writes?([{:assign, loc, _expr} | rest], gv) do
+    not MapSet.member?(gv, loc) and only_display_writes?(rest, gv)
+  end
+
+  defp only_display_writes?([{:if, branches} | rest], gv) do
+    Enum.all?(branches, fn {_c, body} -> only_display_writes?(body, gv) end) and
+      only_display_writes?(rest, gv)
+  end
+
+  defp only_display_writes?(_other, _gv), do: false
+
+  defp propagate_copy_flow(domains, witness_vars, copy_edges, preds, assigned_consts_map) do
+    {dom2, wit2, changed} =
+      Enum.reduce(copy_edges, {domains, witness_vars, false}, fn {src, dst}, {dom_acc, wit_acc, chg} ->
+        if MapSet.member?(wit_acc, src) do
+          src_dom = Map.get(dom_acc, src, [])
+          dst_own_cmps = for {:cmp, ^dst, info} <- preds, do: info
+          dst_own_mods = for {:mod, ^dst, info} <- preds, do: info
+          trivial_cmps = Enum.all?(dst_own_cmps, fn {_op, num} -> num == 0 end)
+
+          base =
+            if not MapSet.member?(wit_acc, dst) and trivial_cmps and dst_own_mods == [] do
+              Map.get(assigned_consts_map, dst, [])
+            else
+              Map.get(dom_acc, dst, [])
+            end
+
+          merged = (base ++ src_dom) |> Enum.uniq() |> Enum.sort()
+          prev_dom = Map.get(dom_acc, dst, [])
+
+          if merged != prev_dom or not MapSet.member?(wit_acc, dst) do
+            {Map.put(dom_acc, dst, merged), MapSet.put(wit_acc, dst), true}
+          else
+            {dom_acc, wit_acc, chg}
+          end
+        else
+          {dom_acc, wit_acc, chg}
+        end
+      end)
+
+    if changed do
+      propagate_copy_flow(dom2, wit2, copy_edges, preds, assigned_consts_map)
+    else
+      {dom2, wit2}
+    end
+  end
 
   defp get_two_hop(flow_neighbors, v) do
     one = Map.get(flow_neighbors, v, MapSet.new())

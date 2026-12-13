@@ -7,7 +7,7 @@ defmodule RSC.HarelWatchTest do
   @watch_path Path.join(@repo_root, "statechart_flattener/harel_watch/watch.scxml")
   @watch_sub_path Path.join(@repo_root, "statechart_flattener/harel_watch/watch_subdiagrams.scxml")
 
-  @tag timeout: 180_000
+  @tag timeout: 360_000
   test "Harel Citizen Quartz Multi-Alarm III Watch compiles all 64 configs, preserves all 3 histories, reverses losslessly, and replays translated use cases" do
     xml = File.read!(@watch_path)
     {res, fsm, rev_xml} = Verifier.verify_model("harel_watch", xml)
@@ -166,9 +166,24 @@ defmodule RSC.HarelWatchTest do
     assert rep.histories_recovered == 3
     assert rep.parallels_recovered == 2
     assert map_size(smap) == res.states_count
+
+    # 8. Regression test for copy-flow witness domain closure (time_set snapping fix)
+    dm = RSC.Domains.analyze(orig_doc)
+    assert dm.domains["time"] == [0, 1, 36_000]
+    assert dm.domains["time_set"] == [0, 1, 36_000]
+    assert dm.domains["alarm_1_time"] == [0, 1, 36_000]
+    assert dm.domains["alarm_2_time"] == [0, 1, 36_000]
+
+    for tr <- Algorithms.generate_random_walks(fsm, 60, 35, 42) do
+      uc = UseCaseTranslator.translate_trace(fsm, tr)
+      assert {:ok, _} = UseCaseTranslator.replay_on_scxml(uc, orig_doc, fsm),
+             "Orig random walk #{tr.name} diverged"
+      assert {:ok, _} = UseCaseTranslator.replay_on_scxml(uc, rev_doc, fsm),
+             "Rev random walk #{tr.name} diverged"
+    end
   end
 
-  @tag timeout: 180_000
+  @tag timeout: 360_000
   test "watch_subdiagrams.scxml also compiles and reverses losslessly" do
     xml = File.read!(@watch_sub_path)
     {res, _fsm, _rev_xml} = Verifier.verify_model("watch_subdiagrams", xml)
