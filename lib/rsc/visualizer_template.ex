@@ -49,9 +49,10 @@ defmodule RSC.VisualizerTemplate do
 
         <nav class="tabbar" role="tablist">
           <button class="tab-btn active" data-tab="conversion" type="button">1. Statechart ↔ Flat FSM</button>
-          <button class="tab-btn" data-tab="replay" type="button">2. Use-Case Replay &amp; Watch Sim</button>
-          <button class="tab-btn" data-tab="reversibility" type="button">3. Lossless SCXML Reversibility</button>
-          <button class="tab-btn" data-tab="pipeline" type="button">4. Pipeline &amp; Benchmarks</button>
+          <button class="tab-btn" data-tab="flattening" type="button">2. Step-by-Step Flattening</button>
+          <button class="tab-btn" data-tab="replay" type="button">3. Use-Case Replay &amp; Watch Sim</button>
+          <button class="tab-btn" data-tab="reversibility" type="button">4. Lossless SCXML Reversibility</button>
+          <button class="tab-btn" data-tab="pipeline" type="button">5. Pipeline &amp; Benchmarks</button>
         </nav>
 
         <main class="main-area">
@@ -97,7 +98,72 @@ defmodule RSC.VisualizerTemplate do
             <div id="node-inspector" class="inspector-drawer"></div>
           </section>
 
-          <!-- TAB 2: USE CASE REPLAY & WATCH SIMULATOR -->
+          <!-- TAB 2: STEP-BY-STEP FLATTENING DEMONSTRATION -->
+          <section id="tab-flattening" class="tab-pane">
+            <div class="panel replay-controls-panel">
+              <div class="replay-top">
+                <div class="mode-toggle">
+                  <button id="flatten-mode-stages" class="mode-btn active" type="button">Feature-by-Feature Stages</button>
+                  <button id="flatten-mode-bfs" class="mode-btn" type="button">State-by-State BFS Discovery</button>
+                </div>
+                <div id="flatten-feature-pills" class="uc-pills"></div>
+              </div>
+              <div class="transport-bar">
+                <button id="flatten-reset" class="btn btn-sm" type="button">⏮ Reset</button>
+                <button id="flatten-prev" class="btn btn-sm" type="button">◀ Prev</button>
+                <button id="flatten-play" class="btn btn-sm btn-primary" type="button">▶ Play</button>
+                <button id="flatten-next" class="btn btn-sm" type="button">Next ▶</button>
+                <select id="flatten-speed" class="select-input select-sm">
+                  <option value="2200">0.5× Slow</option>
+                  <option value="1200" selected>1× Normal</option>
+                  <option value="550">2× Fast</option>
+                </select>
+                <span id="flatten-counter" class="step-counter">Stage 1 / 1</span>
+              </div>
+              <div id="flatten-timeline" class="timeline-strip"></div>
+              <div id="flatten-banner" class="flatten-banner"></div>
+            </div>
+
+            <div class="split-grid">
+              <div class="panel">
+                <div class="panel-head">
+                  <div>
+                    <h3>Source Statechart (Feature Spotlight)</h3>
+                    <span class="panel-hint">Click any state or H/H* circle to inspect its exact flattening rule</span>
+                  </div>
+                  <div class="panel-actions">
+                    <button id="flatten-sc-clear" class="btn btn-xs btn-ghost" type="button">Clear State Focus</button>
+                    <button id="flatten-sc-fit" class="btn btn-xs btn-ghost" type="button">Fit</button>
+                  </div>
+                </div>
+                <div id="flatten-sc-svg-wrap" class="svg-stage">
+                  <svg id="flatten-sc-svg" class="canvas-svg"></svg>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head">
+                  <div>
+                    <h3 id="flatten-fsm-title">Evolving Flattened Machine</h3>
+                    <span id="flatten-fsm-hint" class="panel-hint">Highlighted nodes &amp; edges introduced by this flattening step</span>
+                  </div>
+                  <div class="panel-actions">
+                    <button id="flatten-fsm-zoom-in" class="btn btn-xs btn-ghost" type="button">+</button>
+                    <button id="flatten-fsm-zoom-out" class="btn btn-xs btn-ghost" type="button">−</button>
+                    <button id="flatten-fsm-fit" class="btn btn-xs btn-ghost" type="button">Fit</button>
+                  </div>
+                </div>
+                <div id="flatten-legend" class="flatten-legend"></div>
+                <div id="flatten-fsm-svg-wrap" class="svg-stage">
+                  <svg id="flatten-fsm-svg" class="canvas-svg"></svg>
+                </div>
+              </div>
+            </div>
+
+            <div id="flatten-breakdown" class="inspector-drawer"></div>
+          </section>
+
+          <!-- TAB 3: USE CASE REPLAY & WATCH SIMULATOR -->
           <section id="tab-replay" class="tab-pane">
             <div class="panel replay-controls-panel">
               <div class="replay-top">
@@ -774,6 +840,132 @@ defmodule RSC.VisualizerTemplate do
     .bench-table tr.active-row { background: rgba(56, 189, 248, 0.12); }
     .num { text-align: right !important; font-family: var(--font-mono); }
     .empty-note { color: var(--muted); font-style: italic; padding: 8px 0; }
+
+    /* STEP-BY-STEP FLATTENING TAB */
+    .mode-toggle {
+      display: inline-flex;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 4px;
+    }
+    .mode-btn {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      border-radius: 7px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mode-btn.active {
+      background: var(--accent);
+      color: #082f49;
+    }
+    .flatten-banner {
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .flatten-banner-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .flatten-banner-title { font-size: 14px; font-weight: 700; }
+    .flatten-formula {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent);
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 9px;
+      overflow-x: auto;
+    }
+    .flatten-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+    }
+    .legend-swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+    .flatten-drawer-grid {
+      display: grid;
+      grid-template-columns: minmax(420px, 1.25fr) minmax(320px, 0.95fr);
+      gap: 12px;
+    }
+    @media (max-width: 1120px) {
+      .flatten-drawer-grid { grid-template-columns: 1fr; }
+    }
+    .trans-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .trans-table th, .trans-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    .trans-table th {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .trans-row { cursor: pointer; transition: background 0.12s; }
+    .trans-row:hover { background: rgba(56, 189, 248, 0.08); }
+    .trans-row.active-row { background: rgba(56, 189, 248, 0.16); }
+    .tag-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .tag-scope { color: #38bdf8; border-color: rgba(56, 189, 248, 0.45); }
+    .tag-or { color: #a78bfa; border-color: rgba(167, 139, 250, 0.45); }
+    .tag-par { color: #22d3ee; border-color: rgba(34, 211, 238, 0.45); }
+    .tag-data { color: #fb7185; border-color: rgba(251, 113, 133, 0.45); }
+    .tag-hist { color: #fbbf24; border-color: rgba(251, 191, 36, 0.45); }
+    .tag-final { color: #34d399; border-color: rgba(52, 211, 153, 0.45); }
+    .frontier-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+    .frontier-pill {
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .frontier-pill:hover { border-color: var(--accent); }
     """
   end
 
@@ -811,7 +1003,17 @@ defmodule RSC.VisualizerTemplate do
         stepIdx: 0,
         playing: false,
         playTimer: null,
-        schemaSubtab: "domains"
+        schemaSubtab: "domains",
+        flattenMode: "stages",
+        flattenStageIdx: 0,
+        flattenBfsIdx: 0,
+        flattenFocusedQpath: null,
+        flattenFocusedFlatIds: [],
+        flattenSelectedRowIdx: null,
+        flattenScTransform: { x: 16, y: 16, k: 1 },
+        flattenFsmTransform: { x: 20, y: 20, k: 1 },
+        flattenPlaying: false,
+        flattenPlayTimer: null
       };
 
       // Choose default interesting model if Harel Watch or 05_nested_parallel_history exists
@@ -884,6 +1086,11 @@ defmodule RSC.VisualizerTemplate do
           state.scFilterQpath = null;
           state.ucIdx = 0;
           state.stepIdx = 0;
+          state.flattenStageIdx = 0;
+          state.flattenBfsIdx = 0;
+          state.flattenFocusedQpath = null;
+          state.flattenFocusedFlatIds = [];
+          state.flattenSelectedRowIdx = null;
           state.hiddenKinds.clear();
           state.searchQuery = "";
           document.getElementById("fsm-search").value = "";
@@ -1067,11 +1274,17 @@ defmodule RSC.VisualizerTemplate do
         }
         svg.appendChild(rootG);
 
+        const spotlightSet = new Set(options.spotlightQpaths || []);
+        const spotlightColor = options.spotlightColor || "#38bdf8";
+        const focusedQp = options.focusedQpath || null;
+
         function drawBox(box) {
           const n = box.node;
           const isLeafActive = activeLeafSet.has(n.qpath);
           const isAncActive = activeAncSet.has(n.qpath);
           const isFilterSelected = options.selectedFilter === n.qpath;
+          const isFocused = focusedQp === n.qpath;
+          const isSpotlight = spotlightSet.has(n.qpath);
           const isCompound = box.children.length > 0;
           const isParallel = n.kind === "parallel";
           const isFinal = n.kind === "final";
@@ -1080,6 +1293,11 @@ defmodule RSC.VisualizerTemplate do
           let stroke = isParallel ? "#22d3ee" : "var(--border)";
           let strokeWidth = isParallel ? 1.8 : 1.3;
 
+          if (isSpotlight) {
+            stroke = spotlightColor;
+            strokeWidth = 2.2;
+            if (!isCompound) fill = "rgba(56, 189, 248, 0.12)";
+          }
           if (isAncActive) {
             stroke = "#34d399";
             strokeWidth = isLeafActive ? 2.6 : 1.8;
@@ -1087,9 +1305,10 @@ defmodule RSC.VisualizerTemplate do
           if (isLeafActive) {
             fill = "rgba(52, 211, 153, 0.22)";
           }
-          if (isFilterSelected) {
+          if (isFilterSelected || isFocused) {
             stroke = "#38bdf8";
-            strokeWidth = 2.8;
+            strokeWidth = 3.0;
+            if (isFocused && !isLeafActive) fill = "rgba(56, 189, 248, 0.2)";
           }
 
           const g = svgEl("g", { class: "sc-node-g" });
@@ -1136,9 +1355,9 @@ defmodule RSC.VisualizerTemplate do
             {
               x: labelX,
               y: labelY,
-              fill: isLeafActive ? "var(--emerald)" : "var(--text)",
+              fill: isLeafActive ? "var(--emerald)" : isFocused ? "#38bdf8" : "var(--text)",
               "font-size": isCompound ? 12 : 12,
-              "font-weight": isCompound || isLeafActive ? "700" : "600",
+              "font-weight": isCompound || isLeafActive || isFocused ? "700" : "600",
               "font-family": "var(--font-mono)"
             },
             titleTxt
@@ -1166,28 +1385,32 @@ defmodule RSC.VisualizerTemplate do
             );
           }
 
-          // History pseudo-states inside parent
+          // History pseudo-states inside parent (individually clickable)
           box.histories.forEach((h, hIdx) => {
             const hx = box.x + 18 + hIdx * 28;
             const hy = box.y + (isCompound ? 38 : 34);
-            g.appendChild(
+            const hFocused = focusedQp === h.qpath;
+            const hSpot = spotlightSet.has(h.qpath);
+            const hg = svgEl("g", { class: "sc-node-g" });
+            hg.style.cursor = options.onClickNode ? "pointer" : "default";
+            hg.appendChild(
               svgEl("circle", {
                 cx: hx,
                 cy: hy,
-                r: 9,
-                fill: "rgba(251, 191, 36, 0.2)",
-                stroke: "#fbbf24",
-                "stroke-width": 1.6
+                r: hFocused ? 11 : 9,
+                fill: hFocused ? "rgba(56, 189, 248, 0.35)" : hSpot ? "rgba(251, 191, 36, 0.35)" : "rgba(251, 191, 36, 0.2)",
+                stroke: hFocused ? "#38bdf8" : "#fbbf24",
+                "stroke-width": hFocused || hSpot ? 2.4 : 1.6
               })
             );
-            g.appendChild(
+            hg.appendChild(
               svgEl(
                 "text",
                 {
                   x: hx,
                   y: hy + 3.5,
                   "text-anchor": "middle",
-                  fill: "#fbbf24",
+                  fill: hFocused ? "#38bdf8" : "#fbbf24",
                   "font-size": 10,
                   "font-weight": "800",
                   "font-family": "var(--font-mono)"
@@ -1195,6 +1418,14 @@ defmodule RSC.VisualizerTemplate do
                 h.history_type === "deep" ? "H*" : "H"
               )
             );
+            hg.appendChild(svgEl("title", {}, `${h.qpath} (${h.history_type} history)`));
+            if (options.onClickNode) {
+              hg.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                options.onClickNode(h);
+              });
+            }
+            g.appendChild(hg);
           });
 
           // Initial child marker dot
@@ -1225,9 +1456,9 @@ defmodule RSC.VisualizerTemplate do
       }
 
       // ---------------- FLAT RCT-FSM GRAPH LAYOUT & SVG ----------------
-      function layoutFsmGraph(m) {
-        const nodes = m.graph.nodes || [];
-        const edges = m.graph.edges || [];
+      function layoutGraphData(graph) {
+        const nodes = (graph && graph.nodes) || [];
+        const edges = (graph && graph.edges) || [];
         const byId = new Map(nodes.map((n) => [n.id, n]));
         const adj = new Map(nodes.map((n) => [n.id, []]));
         edges.forEach((e) => {
@@ -1236,9 +1467,9 @@ defmodule RSC.VisualizerTemplate do
 
         const depth = new Map();
         const q = [];
-        if (m.graph.initial && byId.has(m.graph.initial)) {
-          depth.set(m.graph.initial, 0);
-          q.push(m.graph.initial);
+        if (graph && graph.initial && byId.has(graph.initial)) {
+          depth.set(graph.initial, 0);
+          q.push(graph.initial);
         }
         while (q.length > 0) {
           const cur = q.shift();
@@ -1262,10 +1493,10 @@ defmodule RSC.VisualizerTemplate do
         });
 
         const layerKeys = Array.from(layers.keys()).sort((a, b) => a - b);
-        const nodeW = m.graph.mode === "quotient" ? 176 : 168;
-        const nodeH = m.graph.mode === "quotient" ? 56 : 58;
+        const nodeW = graph && graph.mode === "quotient" ? 182 : 174;
+        const nodeH = graph && graph.mode === "quotient" ? 58 : 60;
         const colGap = 250;
-        const rowGap = 82;
+        const rowGap = 84;
 
         const maxLayerLen = Math.max(...layerKeys.map((k) => layers.get(k).length), 1);
         const maxHeight = maxLayerLen * rowGap + 80;
@@ -1290,6 +1521,10 @@ defmodule RSC.VisualizerTemplate do
         const width = Math.max(600, layerKeys.length * colGap + 140);
         const height = Math.max(420, maxHeight);
         return { pos, width, height };
+      }
+
+      function layoutFsmGraph(m) {
+        return layoutGraphData(m.graph);
       }
 
       function renderKindFilters() {
@@ -1636,15 +1871,787 @@ defmodule RSC.VisualizerTemplate do
         renderInspector();
       }
 
-      // ---------------- TAB 2: USE CASE REPLAY & WATCH SIMULATOR ----------------
+      // ---------------- TAB 2: STEP-BY-STEP FLATTENING DEMONSTRATION ----------------
+      function getFlatteningDemo(m) {
+        return m.flattening_demo || {
+          features_present: {},
+          feature_counts: {},
+          stages: [],
+          bfs_steps: [],
+          state_mappings: {}
+        };
+      }
+
+      function resolveStageGraph(m, stage) {
+        if (!stage) return m.graph;
+        if (!stage.use_model_graph) return stage.graph;
+        const specialSet = new Set(stage.special_edge_kinds || []);
+        const nodes = (m.graph.nodes || []).map((n) => {
+          const hCnt = Object.keys(n.history || {}).length;
+          const dEntries = Object.entries(n.data || {}).slice(0, 2).map(([k, v]) => `${k}=${v}`).join(" ");
+          return {
+            ...n,
+            sub_label: m.graph.mode === "quotient"
+              ? `${(n.config || []).length} leaves · ~${(n.multiplicity || 1).toLocaleString()} states`
+              : dEntries || (hCnt > 0 ? `H:${hCnt}` : "canonical flat state"),
+            badge: n.id === m.graph.initial ? "q₀" : null,
+            is_new: false
+          };
+        });
+        const edges = (m.graph.edges || []).map((e) => ({
+          ...e,
+          is_new: specialSet.has(e.kind || "external")
+        }));
+        return {
+          mode: m.graph.mode,
+          initial: m.graph.initial,
+          nodes,
+          edges
+        };
+      }
+
+      function tagClassForKind(kind) {
+        if (kind === "scope" || kind === "ast_node") return "tag-scope";
+        if (kind === "or_initial" || kind === "or_pushdown" || kind === "entry_exit") return "tag-or";
+        if (kind === "parallel_product" || kind === "parallel_broadcast" || kind === "in_guard") return "tag-par";
+        if (kind === "guard_var" || kind === "display_var" || kind === "event_payload" || kind === "data_split") return "tag-data";
+        if (kind === "history_register" || kind === "liveness_pruning" || kind === "history_split") return "tag-hist";
+        return "tag-final";
+      }
+
+      function computeBfsSnapshot(m, bfsSteps, stepIdx) {
+        const curStep = bfsSteps[stepIdx] || bfsSteps[0];
+        const expandedSet = new Set();
+        const discoveredSet = new Set();
+        const visibleEdgeKeys = new Set();
+        const newEdgeKeys = new Set();
+
+        for (let i = 0; i <= stepIdx && i < bfsSteps.length; i++) {
+          const st = bfsSteps[i];
+          if (st.kind === "init") {
+            discoveredSet.add(st.current_id);
+          } else {
+            expandedSet.add(st.current_id);
+            (st.discovered_ids || []).forEach((id) => discoveredSet.add(id));
+            ((m.graph.edges) || []).forEach((e) => {
+              if (e.source === st.current_id) {
+                const k = `${e.source}-->${e.target}::${e.input}::${e.kind || "external"}`;
+                visibleEdgeKeys.add(k);
+                if (i === stepIdx) newEdgeKeys.add(k);
+              }
+            });
+          }
+        }
+
+        const frontierSet = new Set((curStep && curStep.frontier_ids) || []);
+        const newlyDiscoveredSet = new Set((curStep && curStep.discovered_ids) || []);
+        const currentId = curStep ? curStep.current_id : null;
+        return { curStep, expandedSet, discoveredSet, frontierSet, newlyDiscoveredSet, currentId, visibleEdgeKeys, newEdgeKeys };
+      }
+
+      function renderFlatteningLegend(mode, stage) {
+        const host = document.getElementById("flatten-legend");
+        clearEl(host);
+        const items = mode === "stages"
+          ? [
+              { color: (stage && stage.highlight_color) || "#38bdf8", label: "Introduced / transformed by this stage" },
+              { color: "#3b82f6", label: "Existing flat states & transitions" },
+              { color: "#fbbf24", label: "Initial state q₀ / focused state" }
+            ]
+          : [
+              { color: "#fbbf24", label: "Currently expanding state" },
+              { color: "#34d399", label: "Newly discovered this step" },
+              { color: "#38bdf8", label: "Queued in BFS frontier" },
+              { color: "#64748b", label: "Already expanded / undiscovered ghost" }
+            ];
+        items.forEach((it) => {
+          const item = el("span", { className: "legend-item" });
+          item.appendChild(el("span", { className: "legend-swatch", style: `background: ${it.color};` }));
+          item.appendChild(document.createTextNode(it.label));
+          host.appendChild(item);
+        });
+      }
+
+      function renderFlatteningGraphSvg(m, graph, opt) {
+        const svg = document.getElementById("flatten-fsm-svg");
+        clearEl(svg);
+        const { pos, width, height } = layoutGraphData(graph);
+        svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+
+        const stageColor = (opt && opt.stageColor) || "#38bdf8";
+        const defs = svgEl("defs");
+        const markerPalette = { ...KIND_COLORS, stage_new: stageColor, bfs_new: "#34d399" };
+        for (const [key, color] of Object.entries(markerPalette)) {
+          const marker = svgEl("marker", {
+            id: `f-arrow-${key}`,
+            viewBox: "0 0 10 10",
+            refX: "9",
+            refY: "5",
+            markerWidth: "6",
+            markerHeight: "6",
+            orient: "auto-start-reverse"
+          });
+          marker.appendChild(svgEl("path", { d: "M 0 1 L 10 5 L 0 9 z", fill: color }));
+          defs.appendChild(marker);
+        }
+        svg.appendChild(defs);
+
+        const rootG = svgEl("g", {
+          transform: `translate(${state.flattenFsmTransform.x}, ${state.flattenFsmTransform.y}) scale(${state.flattenFsmTransform.k})`
+        });
+        svg.appendChild(rootG);
+
+        const edgeLayer = svgEl("g");
+        const nodeLayer = svgEl("g");
+        rootG.appendChild(edgeLayer);
+        rootG.appendChild(nodeLayer);
+
+        const focusFlatSet = new Set(state.flattenFocusedFlatIds || []);
+        const edges = graph.edges || [];
+        const pairGroups = new Map();
+        edges.forEach((e) => {
+          const pk = `${e.source}-->${e.target}`;
+          if (!pairGroups.has(pk)) pairGroups.set(pk, []);
+          pairGroups.get(pk).push(e);
+        });
+
+        pairGroups.forEach((grp) => {
+          grp.forEach((e, idx) => {
+            const pSrc = pos.get(e.source);
+            const pTgt = pos.get(e.target);
+            if (!pSrc || !pTgt) return;
+
+            let visible = true;
+            let isEmph = Boolean(e.is_new);
+            let strokeColor = isEmph ? stageColor : (KIND_COLORS[e.kind] || "#38bdf8");
+            let markerKey = isEmph ? "stage_new" : (e.kind in KIND_COLORS ? e.kind : "external");
+            let opacity = isEmph ? 0.92 : 0.42;
+            let sw = isEmph ? 2.2 : 1.25;
+
+            if (opt.mode === "bfs") {
+              const ek = `${e.source}-->${e.target}::${e.input}::${e.kind || "external"}`;
+              visible = opt.bfs.visibleEdgeKeys.has(ek);
+              const isNewBfs = opt.bfs.newEdgeKeys.has(ek);
+              isEmph = isNewBfs;
+              strokeColor = isNewBfs ? "#34d399" : (KIND_COLORS[e.kind] || "#38bdf8");
+              markerKey = isNewBfs ? "bfs_new" : (e.kind in KIND_COLORS ? e.kind : "external");
+              opacity = !visible ? 0.06 : isNewBfs ? 0.96 : 0.55;
+              sw = isNewBfs ? 2.4 : 1.3;
+            } else if (focusFlatSet.size > 0) {
+              const touchesFocus = focusFlatSet.has(e.source) || focusFlatSet.has(e.target);
+              if (!touchesFocus) opacity = 0.14;
+              else {
+                opacity = 0.95;
+                sw = 2.2;
+              }
+            }
+
+            const sx = pSrc.x + pSrc.w;
+            const sy = pSrc.y + pSrc.h / 2;
+            const tx = pTgt.x;
+            const ty = pTgt.y + pTgt.h / 2;
+
+            let dPath, lx, ly;
+            if (e.source === e.target) {
+              const cx = pSrc.x + pSrc.w / 2;
+              const topY = pSrc.y;
+              const spread = 18 + idx * 14;
+              dPath = `M ${cx - 18} ${topY} C ${cx - 28} ${topY - spread - 18}, ${cx + 28} ${topY - spread - 18}, ${cx + 18} ${topY}`;
+              lx = cx;
+              ly = topY - spread - 14;
+            } else if (tx >= sx - 10) {
+              const offset = (idx - (grp.length - 1) / 2) * 26;
+              const mx = (sx + tx) / 2;
+              const my = (sy + ty) / 2 + offset;
+              dPath = `M ${sx} ${sy} Q ${mx} ${my} ${tx} ${ty}`;
+              lx = mx;
+              ly = my;
+            } else {
+              const offset = (idx + 1) * 28;
+              const mx = (pSrc.x + pTgt.x + pSrc.w / 2) / 2;
+              const my = Math.min(pSrc.y, pTgt.y) - 24 - offset;
+              dPath = `M ${pSrc.x + pSrc.w / 2} ${pSrc.y} Q ${mx} ${my} ${pTgt.x + pTgt.w / 2} ${pTgt.y}`;
+              lx = mx;
+              ly = my;
+            }
+
+            const path = svgEl("path", {
+              d: dPath,
+              fill: "none",
+              stroke: strokeColor,
+              "stroke-width": sw,
+              "stroke-opacity": opacity,
+              "stroke-dasharray": visible ? null : "4 4",
+              "marker-end": visible ? `url(#f-arrow-${markerKey})` : null
+            });
+            path.appendChild(svgEl("title", {}, `${e.source} --[${e.input} (${e.kind || "external"})]--> ${e.target}`));
+            edgeLayer.appendChild(path);
+
+            if (visible && (isEmph || edges.length <= 55)) {
+              const label = (e.input || "").length > 20 ? e.input.slice(0, 18) + "…" : (e.input || "");
+              edgeLayer.appendChild(
+                svgEl(
+                  "text",
+                  {
+                    x: lx,
+                    y: ly - 3,
+                    "text-anchor": "middle",
+                    fill: strokeColor,
+                    "fill-opacity": isEmph ? 1 : 0.78,
+                    "font-size": 10,
+                    "font-family": "var(--font-mono)",
+                    "font-weight": isEmph ? "700" : "500"
+                  },
+                  label
+                )
+              );
+            }
+          });
+        });
+
+        pos.forEach((p, id) => {
+          const n = p.node;
+          const isInitial = id === graph.initial;
+          const isFocused = focusFlatSet.has(id);
+
+          let fill = "var(--node-bg)";
+          let stroke = isInitial ? "#fbbf24" : "var(--node-border)";
+          let sw = isInitial ? 2.1 : 1.4;
+          let dash = null;
+          let opacity = "1";
+          let badgeText = n.badge || null;
+          let badgeColor = stageColor;
+
+          if (opt.mode === "stages") {
+            if (n.is_new) {
+              stroke = stageColor;
+              sw = 2.4;
+              fill = "rgba(56, 189, 248, 0.14)";
+            }
+            if (focusFlatSet.size > 0) {
+              if (isFocused) {
+                stroke = "#34d399";
+                sw = 3.0;
+                fill = "rgba(52, 211, 153, 0.22)";
+              } else {
+                opacity = "0.25";
+              }
+            }
+          } else {
+            const b = opt.bfs;
+            const isCur = id === b.currentId;
+            const isNew = b.newlyDiscoveredSet.has(id);
+            const isFrontier = b.frontierSet.has(id);
+            const isDisc = b.discoveredSet.has(id);
+
+            if (!isDisc) {
+              opacity = "0.14";
+              dash = "4 4";
+              stroke = "var(--border)";
+              badgeText = null;
+            } else if (isCur) {
+              stroke = "#fbbf24";
+              fill = "rgba(251, 191, 36, 0.22)";
+              sw = 2.8;
+              badgeText = b.curStep.kind === "init" ? "INIT" : "EXPANDING";
+              badgeColor = "#fbbf24";
+            } else if (isNew) {
+              stroke = "#34d399";
+              fill = "rgba(52, 211, 153, 0.22)";
+              sw = 2.5;
+              badgeText = "NEW";
+              badgeColor = "#34d399";
+            } else if (isFrontier) {
+              stroke = "#38bdf8";
+              dash = "5 3";
+              sw = 2.0;
+              badgeText = "QUEUED";
+              badgeColor = "#38bdf8";
+            } else {
+              stroke = "var(--node-border)";
+              badgeText = "VISITED";
+              badgeColor = "#94a3b8";
+            }
+          }
+
+          const g = svgEl("g", { class: "sc-node-g" });
+          g.style.opacity = opacity;
+          g.style.cursor = "pointer";
+
+          g.appendChild(
+            svgEl("rect", {
+              x: p.x,
+              y: p.y,
+              width: p.w,
+              height: p.h,
+              rx: 10,
+              fill,
+              stroke,
+              "stroke-width": sw,
+              "stroke-dasharray": dash
+            })
+          );
+
+          const primary = (n.short_label || id).slice(0, 21);
+          g.appendChild(
+            svgEl(
+              "text",
+              {
+                x: p.x + 10,
+                y: p.y + 21,
+                fill: "var(--text)",
+                "font-size": 11,
+                "font-weight": "700",
+                "font-family": "var(--font-mono)"
+              },
+              primary
+            )
+          );
+
+          const subLine = (n.sub_label || id).slice(0, 26);
+          g.appendChild(
+            svgEl(
+              "text",
+              {
+                x: p.x + 10,
+                y: p.y + 41,
+                fill: "var(--muted)",
+                "font-size": 10,
+                "font-family": "var(--font-mono)"
+              },
+              subLine
+            )
+          );
+
+          if (badgeText) {
+            const bw = Math.max(38, badgeText.length * 6.5 + 10);
+            g.appendChild(
+              svgEl("rect", {
+                x: p.x + p.w - bw - 6,
+                y: p.y - 9,
+                width: bw,
+                height: 16,
+                rx: 8,
+                fill: "var(--surface)",
+                stroke: badgeColor,
+                "stroke-width": 1.2
+              })
+            );
+            g.appendChild(
+              svgEl(
+                "text",
+                {
+                  x: p.x + p.w - bw / 2 - 6,
+                  y: p.y + 2.5,
+                  "text-anchor": "middle",
+                  fill: badgeColor,
+                  "font-size": 9,
+                  "font-weight": "800",
+                  "font-family": "var(--font-mono)"
+                },
+                badgeText
+              )
+            );
+          }
+
+          if (isInitial) {
+            g.appendChild(svgEl("circle", { cx: p.x - 8, cy: p.y + p.h / 2, r: 4, fill: "#fbbf24" }));
+          }
+
+          g.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            if (n.config && n.config.length > 0) {
+              state.flattenFocusedQpath = n.config[0];
+              state.flattenFocusedFlatIds = [id];
+              renderFlatteningTab();
+            }
+          });
+
+          g.appendChild(svgEl("title", {}, id));
+          nodeLayer.appendChild(g);
+        });
+      }
+
+      function renderStateMappingCard(m, demo) {
+        const card = el("div", { className: "insp-card" });
+        const mappings = demo.state_mappings || {};
+        const qp = state.flattenFocusedQpath;
+        const mapObj = qp ? mappings[qp] : null;
+
+        if (!mapObj) {
+          card.appendChild(el("h4", {}, "Per-State Flattening Inspector"));
+          card.appendChild(
+            el(
+              "div",
+              { className: "empty-note" },
+              "Click any state, <parallel> box, or H/H* circle in the Source Statechart (left) — or any row in the transformation table — to see how that exact element maps into the flattened machine."
+            )
+          );
+          const counts = demo.feature_counts || {};
+          const summaryList = [
+            `AST nodes: ${counts.total_ast_nodes || 0} (${counts.atomic_leaves || 0} leaves, ${counts.compound_states || 0} OR, ${counts.parallel_states || 0} AND, ${counts.history_states || 0} H/H*, ${counts.final_states || 0} final)`,
+            `Variables: ${counts.guard_vars || 0} guard var(s) vs ${counts.display_vars || 0} projected display var(s)`,
+            `Reachable: ${counts.unique_configs || 0} control config(s) → ${(counts.final_states_count || 0).toLocaleString()} flat RCT-FSM state(s)`
+          ];
+          summaryList.forEach((line) => {
+            card.appendChild(el("div", { className: "badge-mono", style: "margin-top:6px;" }, line));
+          });
+          return card;
+        }
+
+        card.appendChild(el("h4", {}, `State Transformation: ${mapObj.local_id} (${mapObj.structural_role})`));
+        card.appendChild(el("div", { className: "badge-mono", style: "margin-bottom:6px; color:var(--accent);" }, mapObj.qpath));
+        card.appendChild(el("div", { style: "margin-bottom:8px; font-size:13px;" }, mapObj.flattening_rule));
+
+        const metaRow = el("div", { style: "display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;" });
+        metaRow.appendChild(el("span", { className: "pill pill-cyan" }, `Matching flat states: ${mapObj.flat_state_count}`));
+        if (mapObj.onentry_count > 0 || mapObj.onexit_count > 0) {
+          metaRow.appendChild(el("span", { className: "pill pill-amber" }, `onentry: ${mapObj.onentry_count} · onexit: ${mapObj.onexit_count}`));
+        }
+        if ((mapObj.in_guard_refs || []).length > 0) {
+          metaRow.appendChild(el("span", { className: "pill pill-violet" }, `In() refs: ${mapObj.in_guard_refs.join(", ")}`));
+        }
+        card.appendChild(metaRow);
+
+        if ((mapObj.resolved_initial_leaves || []).length > 0 && mapObj.structural_role !== "atomic_leaf") {
+          card.appendChild(
+            el(
+              "div",
+              { className: "badge-mono", style: "margin-bottom:6px;" },
+              `Resolved entry leaves: ${mapObj.resolved_initial_leaves.map(shortQpath).join(", ")}`
+            )
+          );
+        }
+
+        const derived = mapObj.derived_edges || [];
+        if (derived.length > 0) {
+          card.appendChild(el("h4", { style: "margin-top:8px;" }, `Derived Flat Transitions (${derived.length})`));
+          const list = el("div", { className: "edge-btn-list" });
+          derived.slice(0, 12).forEach((de) => {
+            const btn = el("button", { type: "button", className: "edge-step-btn" });
+            btn.appendChild(el("span", { style: `color:${KIND_COLORS[de.kind] || "#38bdf8"};` }, de.input));
+            btn.appendChild(el("span", { style: "color:var(--muted);" }, `${shortQpath(de.source)} → ${shortQpath(de.target)}`));
+            btn.addEventListener("click", () => {
+              state.flattenFocusedFlatIds = [de.source, de.target];
+              renderFlatteningTab();
+            });
+            list.appendChild(btn);
+          });
+          card.appendChild(list);
+        }
+
+        const flatIds = mapObj.flat_state_ids || [];
+        if (flatIds.length > 0) {
+          card.appendChild(el("h4", { style: "margin-top:8px;" }, `Generated Flat States (${flatIds.length})`));
+          const wrap = el("div", { className: "frontier-pills" });
+          flatIds.slice(0, 10).forEach((fid) => {
+            const pill = el("button", { type: "button", className: "frontier-pill" }, fid.length > 42 ? fid.slice(0, 40) + "…" : fid);
+            pill.addEventListener("click", () => {
+              state.flattenFocusedFlatIds = [fid];
+              renderFlatteningTab();
+            });
+            wrap.appendChild(pill);
+          });
+          card.appendChild(wrap);
+        }
+
+        return card;
+      }
+
+      function renderFlatteningTab() {
+        const m = currentModel();
+        const demo = getFlatteningDemo(m);
+        const stages = demo.stages || [];
+        const bfsSteps = demo.bfs_steps || [];
+
+        if (state.flattenStageIdx >= stages.length) state.flattenStageIdx = 0;
+        if (state.flattenBfsIdx >= bfsSteps.length) state.flattenBfsIdx = 0;
+
+        document.getElementById("flatten-mode-stages").classList.toggle("active", state.flattenMode === "stages");
+        document.getElementById("flatten-mode-bfs").classList.toggle("active", state.flattenMode === "bfs");
+
+        // Feature pills present in this model
+        const featHost = document.getElementById("flatten-feature-pills");
+        clearEl(featHost);
+        const fp = demo.features_present || {};
+        [
+          { key: "compound", label: "OR-Hierarchy" },
+          { key: "parallel", label: "Parallel AND" },
+          { key: "datamodel_guards", label: "Data & Guards" },
+          { key: "history", label: "History & Live(C)" },
+          { key: "special_events", label: "Timers / Raise / Final" }
+        ].forEach((f) => {
+          const on = Boolean(fp[f.key]);
+          featHost.appendChild(el("span", { className: `pill ${on ? "pill-emerald" : ""}`, style: on ? "" : "opacity:0.45;" }, `${f.label} ${on ? "✓" : "—"}`));
+        });
+
+        const totalCount = state.flattenMode === "stages" ? stages.length : bfsSteps.length;
+        const curIdx = state.flattenMode === "stages" ? state.flattenStageIdx : state.flattenBfsIdx;
+        document.getElementById("flatten-counter").textContent = state.flattenMode === "stages"
+          ? `Stage ${curIdx + 1} / ${Math.max(totalCount, 1)}`
+          : `BFS Step ${curIdx} / ${Math.max(totalCount - 1, 0)}`;
+        document.getElementById("flatten-prev").disabled = curIdx <= 0;
+        document.getElementById("flatten-next").disabled = curIdx >= totalCount - 1;
+
+        // Timeline strip
+        const tl = document.getElementById("flatten-timeline");
+        clearEl(tl);
+        if (state.flattenMode === "stages") {
+          stages.forEach((st, idx) => {
+            const cls = idx === state.flattenStageIdx ? "active" : idx < state.flattenStageIdx ? "past" : "";
+            const btn = el("button", { type: "button", className: `tl-node ${cls}` }, `${st.step_num}. ${st.short_title}`);
+            btn.addEventListener("click", () => {
+              stopPlayback();
+              state.flattenStageIdx = idx;
+              state.flattenSelectedRowIdx = null;
+              state.flattenFocusedFlatIds = [];
+              renderFlatteningTab();
+            });
+            tl.appendChild(btn);
+          });
+        } else {
+          bfsSteps.forEach((st, idx) => {
+            const cls = idx === state.flattenBfsIdx ? "active" : idx < state.flattenBfsIdx ? "past" : "";
+            const label = idx === 0 ? "0 · INIT" : `${idx} · ${st.current_short}`;
+            const btn = el("button", { type: "button", className: `tl-node ${cls}` }, label.length > 26 ? label.slice(0, 24) + "…" : label);
+            btn.addEventListener("click", () => {
+              stopPlayback();
+              state.flattenBfsIdx = idx;
+              renderFlatteningTab();
+            });
+            tl.appendChild(btn);
+          });
+        }
+
+        const banner = document.getElementById("flatten-banner");
+        clearEl(banner);
+        const breakdown = document.getElementById("flatten-breakdown");
+        clearEl(breakdown);
+        const drawerGrid = el("div", { className: "flatten-drawer-grid" });
+
+        if (state.flattenMode === "stages") {
+          const stage = stages[state.flattenStageIdx];
+          if (!stage) {
+            banner.appendChild(el("div", { className: "empty-note" }, "No flattening stages available."));
+            return;
+          }
+          const delta = stage.metrics_delta || {};
+          const topRow = el("div", { className: "flatten-banner-top" });
+          topRow.appendChild(el("div", { className: "flatten-banner-title" }, `${stage.step_num}. ${stage.title}`));
+          topRow.appendChild(
+            el(
+              "span",
+              { className: "pill pill-cyan" },
+              `${delta.prev_nodes || 0} → ${(delta.curr_nodes || 0).toLocaleString()} states · ${delta.prev_edges || 0} → ${(delta.curr_edges || 0).toLocaleString()} edges`
+            )
+          );
+          banner.appendChild(topRow);
+          banner.appendChild(el("div", { style: "color:var(--muted); font-size:13px;" }, stage.summary));
+          banner.appendChild(el("div", { className: "flatten-formula" }, stage.formula));
+
+          const stageGraph = resolveStageGraph(m, stage);
+          const fsmTitle = document.getElementById("flatten-fsm-title");
+          fsmTitle.textContent = `${stage.short_title}: ${stageGraph.nodes.length} nodes, ${stageGraph.edges.length} edges${stageGraph.mode === "quotient" ? " (quotient)" : ""}`;
+          document.getElementById("flatten-fsm-hint").textContent = delta.note || "Highlighted elements introduced in this flattening stage";
+
+          const extraFocusQps = [];
+          if (state.flattenSelectedRowIdx !== null && (stage.transformations || [])[state.flattenSelectedRowIdx]) {
+            const row = stage.transformations[state.flattenSelectedRowIdx];
+            (row.focus_qpaths || []).forEach((q) => extraFocusQps.push(q));
+          }
+
+          renderHierarchySvg("flatten-sc-svg", [], {
+            transform: state.flattenScTransform,
+            spotlightQpaths: [...(stage.highlight_qpaths || []), ...extraFocusQps],
+            spotlightColor: stage.highlight_color || "#38bdf8",
+            focusedQpath: state.flattenFocusedQpath,
+            onClickNode: (scNode) => {
+              state.flattenSelectedRowIdx = null;
+              if (state.flattenFocusedQpath === scNode.qpath) {
+                state.flattenFocusedQpath = null;
+                state.flattenFocusedFlatIds = [];
+              } else {
+                state.flattenFocusedQpath = scNode.qpath;
+                const mapObj = (demo.state_mappings || {})[scNode.qpath];
+                state.flattenFocusedFlatIds = mapObj ? (mapObj.flat_state_ids || []) : [];
+              }
+              renderFlatteningTab();
+            }
+          });
+
+          renderFlatteningLegend("stages", stage);
+          renderFlatteningGraphSvg(m, stageGraph, { mode: "stages", stageColor: stage.highlight_color || "#38bdf8" });
+
+          // Left breakdown card: Stage transformation table
+          const tCard = el("div", { className: "insp-card" });
+          tCard.appendChild(el("h4", {}, `Feature Transformations in Stage ${stage.step_num} (Click row to spotlight)`));
+          const rows = stage.transformations || [];
+          if (rows.length === 0) {
+            tCard.appendChild(el("div", { className: "empty-note" }, "No transformations recorded for this stage."));
+          } else {
+            const tbl = el("table", { className: "trans-table" });
+            const thead = el("thead");
+            const hr = el("tr");
+            ["Rule", "Source Statechart Element", "Transformation", "Flattened Result"].forEach((h) => hr.appendChild(el("th", {}, h)));
+            thead.appendChild(hr);
+            tbl.appendChild(thead);
+            const tbody = el("tbody");
+            rows.forEach((r, rIdx) => {
+              const tr = el("tr", { className: `trans-row ${state.flattenSelectedRowIdx === rIdx ? "active-row" : ""}` });
+              const tagTd = el("td");
+              tagTd.appendChild(el("span", { className: `tag-badge ${tagClassForKind(r.kind)}` }, r.kind));
+              tr.appendChild(tagTd);
+              tr.appendChild(el("td", { style: "font-family:var(--font-mono);" }, r.source));
+              tr.appendChild(el("td", { style: "color:var(--muted);" }, r.arrow_label));
+              tr.appendChild(el("td", { style: "font-family:var(--font-mono);" }, r.result));
+              tr.addEventListener("click", () => {
+                if (state.flattenSelectedRowIdx === rIdx) {
+                  state.flattenSelectedRowIdx = null;
+                  state.flattenFocusedFlatIds = [];
+                } else {
+                  state.flattenSelectedRowIdx = rIdx;
+                  state.flattenFocusedFlatIds = r.focus_flat_ids || [];
+                  if ((r.focus_qpaths || []).length > 0) {
+                    state.flattenFocusedQpath = r.focus_qpaths[0];
+                  }
+                }
+                renderFlatteningTab();
+              });
+              tbody.appendChild(tr);
+            });
+            tbl.appendChild(tbody);
+            tCard.appendChild(tbl);
+          }
+          drawerGrid.appendChild(tCard);
+        } else {
+          const bfs = computeBfsSnapshot(m, bfsSteps, state.flattenBfsIdx);
+          const curStep = bfs.curStep;
+          if (!curStep) {
+            banner.appendChild(el("div", { className: "empty-note" }, "No BFS discovery steps available."));
+            return;
+          }
+
+          const topRow = el("div", { className: "flatten-banner-top" });
+          topRow.appendChild(el("div", { className: "flatten-banner-title" }, curStep.explanation));
+          topRow.appendChild(
+            el(
+              "span",
+              { className: "pill pill-emerald" },
+              `Discovered: ${curStep.visited_count} / ${m.graph.nodes.length} · Edges: ${curStep.edge_count} · Queue: ${(curStep.frontier_ids || []).length}`
+            )
+          );
+          banner.appendChild(topRow);
+          banner.appendChild(
+            el(
+              "div",
+              { className: "flatten-formula" },
+              `BFS Tuple: q = ${curStep.current_id}  |  Fired SCXML transitions: ${(curStep.fired_trans_ids || []).join(", ") || "none (init)"}`
+            )
+          );
+
+          const fsmTitle = document.getElementById("flatten-fsm-title");
+          fsmTitle.textContent = `On-the-Fly BFS Graph (${curStep.visited_count} discovered / ${m.graph.nodes.length} total)`;
+          document.getElementById("flatten-fsm-hint").textContent = "Layout is fixed to the final flattened machine so states appear in place as BFS expands";
+
+          const catalogMap = new Map(((m.hierarchy && m.hierarchy.transition_catalog) || []).map((t) => [t.trans_id, t]));
+          const firedSources = (curStep.fired_trans_ids || [])
+            .map((tid) => catalogMap.get(tid))
+            .filter(Boolean)
+            .map((t) => t.source_qpath);
+
+          renderHierarchySvg("flatten-sc-svg", curStep.active_config || [], {
+            transform: state.flattenScTransform,
+            spotlightQpaths: firedSources,
+            spotlightColor: "#fbbf24",
+            focusedQpath: state.flattenFocusedQpath,
+            onClickNode: (scNode) => {
+              if (state.flattenFocusedQpath === scNode.qpath) {
+                state.flattenFocusedQpath = null;
+                state.flattenFocusedFlatIds = [];
+              } else {
+                state.flattenFocusedQpath = scNode.qpath;
+                const mapObj = (demo.state_mappings || {})[scNode.qpath];
+                state.flattenFocusedFlatIds = mapObj ? (mapObj.flat_state_ids || []) : [];
+              }
+              renderFlatteningTab();
+            }
+          });
+
+          renderFlatteningLegend("bfs", null);
+          renderFlatteningGraphSvg(m, m.graph, { mode: "bfs", bfs });
+
+          const bCard = el("div", { className: "insp-card" });
+          bCard.appendChild(el("h4", {}, `BFS Expansion Step ${curStep.step_idx}: ${curStep.current_short}`));
+          bCard.appendChild(el("div", { className: "badge-mono", style: "margin-bottom:6px;" }, `Active Config C: [${(curStep.active_config || []).map(shortQpath).join(", ")}]`));
+          const dataKeys = Object.keys(curStep.current_data || {});
+          if (dataKeys.length > 0) {
+            bCard.appendChild(el("div", { className: "badge-mono", style: "margin-bottom:6px;" }, `Guard Data D: ${JSON.stringify(curStep.current_data)}`));
+          }
+          const histKeys = Object.keys(curStep.current_history || {});
+          if (histKeys.length > 0) {
+            bCard.appendChild(el("div", { className: "badge-mono", style: "margin-bottom:6px;" }, `Live History H: ${JSON.stringify(curStep.current_history)}`));
+          }
+
+          const outEdges = curStep.outgoing_edges || [];
+          bCard.appendChild(el("h4", { style: "margin-top:8px;" }, `Outgoing Edges Evaluated (${curStep.total_outgoing || outEdges.length})`));
+          if (outEdges.length === 0) {
+            bCard.appendChild(el("div", { className: "empty-note" }, curStep.kind === "init" ? "Initial state seeded into BFS queue." : "No outgoing transitions from this state."));
+          } else {
+            const tbl = el("table", { className: "trans-table" });
+            const thead = el("thead");
+            const hr = el("tr");
+            ["Input", "Kind", "Target", "BFS Status"].forEach((h) => hr.appendChild(el("th", {}, h)));
+            thead.appendChild(hr);
+            tbl.appendChild(thead);
+            const tbody = el("tbody");
+            outEdges.forEach((oe) => {
+              const tr = el("tr");
+              tr.appendChild(el("td", { style: "font-family:var(--font-mono);" }, oe.input));
+              tr.appendChild(el("td", { style: `color:${KIND_COLORS[oe.kind] || "#38bdf8"}; font-family:var(--font-mono);` }, oe.kind));
+              tr.appendChild(el("td", { style: "font-family:var(--font-mono);" }, oe.target_short));
+              const stTd = el("td");
+              stTd.appendChild(el("span", { className: `tag-badge ${oe.is_new_target ? "tag-final" : "tag-scope"}` }, oe.is_new_target ? "NEW ENQUEUED" : "REVISITED"));
+              tr.appendChild(stTd);
+              tbody.appendChild(tr);
+            });
+            tbl.appendChild(tbody);
+            bCard.appendChild(tbl);
+          }
+
+          const frontier = curStep.frontier_ids || [];
+          bCard.appendChild(el("h4", { style: "margin-top:8px;" }, `Frontier Queue (${frontier.length})`));
+          if (frontier.length === 0) {
+            bCard.appendChild(el("div", { className: "empty-note" }, "Queue empty — BFS flattening complete."));
+          } else {
+            const fWrap = el("div", { className: "frontier-pills" });
+            frontier.slice(0, 12).forEach((fid) => {
+              fWrap.appendChild(el("span", { className: "badge-mono" }, fid.length > 36 ? fid.slice(0, 34) + "…" : fid));
+            });
+            bCard.appendChild(fWrap);
+          }
+          drawerGrid.appendChild(bCard);
+        }
+
+        drawerGrid.appendChild(renderStateMappingCard(m, demo));
+        breakdown.appendChild(drawerGrid);
+      }
+
+      // ---------------- TAB 3: USE CASE REPLAY & WATCH SIMULATOR ----------------
       function stopPlayback() {
         state.playing = false;
         if (state.playTimer) {
           clearInterval(state.playTimer);
           state.playTimer = null;
         }
+        state.flattenPlaying = false;
+        if (state.flattenPlayTimer) {
+          clearInterval(state.flattenPlayTimer);
+          state.flattenPlayTimer = null;
+        }
         const btn = document.getElementById("btn-play");
         if (btn) btn.textContent = "▶ Play";
+        const fBtn = document.getElementById("flatten-play");
+        if (fBtn) fBtn.textContent = "▶ Play";
       }
 
       function renderWatchLcd(m, stepObj, activeCfg, guardData) {
@@ -2086,6 +3093,7 @@ defmodule RSC.VisualizerTemplate do
         renderMetricsBar();
         renderKindFilters();
         if (state.tab === "conversion") renderFsmTab();
+        else if (state.tab === "flattening") renderFlatteningTab();
         else if (state.tab === "replay") renderReplayTab();
         else if (state.tab === "reversibility") renderReversibilityTab();
         else if (state.tab === "pipeline") renderPipelineTab();
@@ -2175,6 +3183,115 @@ defmodule RSC.VisualizerTemplate do
         }, delay);
       });
 
+      document.getElementById("flatten-mode-stages").addEventListener("click", () => {
+        stopPlayback();
+        state.flattenMode = "stages";
+        state.flattenSelectedRowIdx = null;
+        state.flattenFocusedFlatIds = [];
+        renderFlatteningTab();
+      });
+      document.getElementById("flatten-mode-bfs").addEventListener("click", () => {
+        stopPlayback();
+        state.flattenMode = "bfs";
+        state.flattenSelectedRowIdx = null;
+        state.flattenFocusedFlatIds = [];
+        renderFlatteningTab();
+      });
+      document.getElementById("flatten-reset").addEventListener("click", () => {
+        stopPlayback();
+        if (state.flattenMode === "stages") state.flattenStageIdx = 0;
+        else state.flattenBfsIdx = 0;
+        state.flattenSelectedRowIdx = null;
+        state.flattenFocusedFlatIds = [];
+        renderFlatteningTab();
+      });
+      document.getElementById("flatten-prev").addEventListener("click", () => {
+        stopPlayback();
+        if (state.flattenMode === "stages" && state.flattenStageIdx > 0) {
+          state.flattenStageIdx -= 1;
+          state.flattenSelectedRowIdx = null;
+          state.flattenFocusedFlatIds = [];
+          renderFlatteningTab();
+        } else if (state.flattenMode === "bfs" && state.flattenBfsIdx > 0) {
+          state.flattenBfsIdx -= 1;
+          renderFlatteningTab();
+        }
+      });
+      document.getElementById("flatten-next").addEventListener("click", () => {
+        stopPlayback();
+        const demo = getFlatteningDemo(currentModel());
+        if (state.flattenMode === "stages") {
+          const maxIdx = Math.max((demo.stages || []).length - 1, 0);
+          if (state.flattenStageIdx < maxIdx) {
+            state.flattenStageIdx += 1;
+            state.flattenSelectedRowIdx = null;
+            state.flattenFocusedFlatIds = [];
+            renderFlatteningTab();
+          }
+        } else {
+          const maxIdx = Math.max((demo.bfs_steps || []).length - 1, 0);
+          if (state.flattenBfsIdx < maxIdx) {
+            state.flattenBfsIdx += 1;
+            renderFlatteningTab();
+          }
+        }
+      });
+      document.getElementById("flatten-play").addEventListener("click", () => {
+        if (state.flattenPlaying) {
+          stopPlayback();
+          return;
+        }
+        const demo = getFlatteningDemo(currentModel());
+        const listLen = state.flattenMode === "stages" ? (demo.stages || []).length : (demo.bfs_steps || []).length;
+        if (listLen <= 1) return;
+        if (state.flattenMode === "stages" && state.flattenStageIdx >= listLen - 1) state.flattenStageIdx = 0;
+        if (state.flattenMode === "bfs" && state.flattenBfsIdx >= listLen - 1) state.flattenBfsIdx = 0;
+        state.flattenPlaying = true;
+        document.getElementById("flatten-play").textContent = "⏸ Pause";
+        const delay = Number(document.getElementById("flatten-speed").value || 1200);
+        state.flattenPlayTimer = setInterval(() => {
+          const curDemo = getFlatteningDemo(currentModel());
+          const curLen = state.flattenMode === "stages" ? (curDemo.stages || []).length : (curDemo.bfs_steps || []).length;
+          if (state.flattenMode === "stages") {
+            if (state.flattenStageIdx >= curLen - 1) stopPlayback();
+            else {
+              state.flattenStageIdx += 1;
+              state.flattenSelectedRowIdx = null;
+              state.flattenFocusedFlatIds = [];
+              renderFlatteningTab();
+            }
+          } else {
+            if (state.flattenBfsIdx >= curLen - 1) stopPlayback();
+            else {
+              state.flattenBfsIdx += 1;
+              renderFlatteningTab();
+            }
+          }
+        }, delay);
+      });
+      document.getElementById("flatten-sc-clear").addEventListener("click", () => {
+        state.flattenFocusedQpath = null;
+        state.flattenFocusedFlatIds = [];
+        state.flattenSelectedRowIdx = null;
+        renderFlatteningTab();
+      });
+      document.getElementById("flatten-sc-fit").addEventListener("click", () => {
+        state.flattenScTransform = { x: 16, y: 16, k: 1 };
+        renderFlatteningTab();
+      });
+      document.getElementById("flatten-fsm-zoom-in").addEventListener("click", () => {
+        state.flattenFsmTransform.k = Math.min(4.0, state.flattenFsmTransform.k * 1.2);
+        renderFlatteningTab();
+      });
+      document.getElementById("flatten-fsm-zoom-out").addEventListener("click", () => {
+        state.flattenFsmTransform.k = Math.max(0.25, state.flattenFsmTransform.k * 0.82);
+        renderFlatteningTab();
+      });
+      document.getElementById("flatten-fsm-fit").addEventListener("click", () => {
+        state.flattenFsmTransform = { x: 20, y: 20, k: 1 };
+        renderFlatteningTab();
+      });
+
       document.getElementById("xml-diff-toggle").addEventListener("change", renderReversibilityTab);
       document.querySelectorAll(".subtab-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -2195,6 +3312,18 @@ defmodule RSC.VisualizerTemplate do
         () => state.scTransform,
         (t) => { state.scTransform = t; },
         renderFsmTab
+      );
+      attachPanZoom(
+        "flatten-fsm-svg",
+        () => state.flattenFsmTransform,
+        (t) => { state.flattenFsmTransform = t; },
+        renderFlatteningTab
+      );
+      attachPanZoom(
+        "flatten-sc-svg",
+        () => state.flattenScTransform,
+        (t) => { state.flattenScTransform = t; },
+        renderFlatteningTab
       );
 
       initModelSelector();

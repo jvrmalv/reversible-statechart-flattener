@@ -1,7 +1,8 @@
 defmodule RSC.Verifier do
   @moduledoc """
-  Formal verification suite for RCT-FSM compilation, lossless SCXML
-  decompilation, re-compilation idempotence, and 3-way differential replay.
+  Verification suite for RCT-FSM compilation: flat-FSM well-formedness,
+  IR-sidecar SCXML serialization round-trip consistency, and step-by-step
+  trace replay against `RSC.Interpreter`.
   """
 
   alias RSC.{Algorithms, Compiler, Decompiler, IR, Parser, UseCaseTranslator}

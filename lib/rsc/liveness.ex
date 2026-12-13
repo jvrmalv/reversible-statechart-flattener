@@ -1,11 +1,12 @@
 defmodule RSC.Liveness do
   @moduledoc """
-  Exact backward-fixpoint liveness analysis on history registers over the
-  control-configuration graph.
+  Sound backward-fixpoint liveness over-approximation on history registers over
+  the guard-free reachable control-configuration graph.
 
-  For every reachable control configuration `C`, computes the exact set `Live(C)`
-  of history pseudo-states whose stored value can still be read on some future
-  path before being overwritten (killed) when `P_h` is exited.
+  For every reachable control configuration `C` in the over-approximated graph
+  `(V_C, E_C)`, computes the least fixpoint `Live(C)` of history pseudo-states
+  whose stored value may still be consulted on some future structural path before
+  being overwritten (killed) when `P_h` is exited (`R \ K`).
   """
 
   alias RSC.{IR, Semantics}
@@ -87,20 +88,12 @@ defmodule RSC.Liveness do
             end
           end)
 
-        # Also include joint non-conflicting same-event orthogonal transitions
+        # Also include joint non-conflicting orthogonal transitions across matching triggers
         joint_edges =
           cand_transitions
           |> Enum.filter(&(&1.resolved_targets != []))
-          |> Enum.group_by(& &1.event)
-          |> Enum.flat_map(fn {_ev, tlist} ->
-            if length(tlist) <= 1 do
-              []
-            else
-              tlist
-              |> build_disjoint_groups(cfg, doc)
-              |> Enum.flat_map(&build_edge_outcomes(&1, cfg, active, all_histories, doc))
-            end
-          end)
+          |> collect_joint_groups(cfg, doc)
+          |> Enum.flat_map(&build_edge_outcomes(&1, cfg, active, all_histories, doc))
 
         cfg_edges = single_edges ++ joint_edges
 
@@ -117,27 +110,67 @@ defmodule RSC.Liveness do
     end
   end
 
-  defp build_disjoint_groups(tlist, cfg, doc) do
-    tlist
-    |> Enum.with_index()
-    |> Enum.flat_map(fn {t1, i} ->
-      ex1 = Semantics.compute_exit_set(t1, cfg, doc)
+  defp collect_joint_groups(tlist, cfg, doc) do
+    triggers =
+      tlist
+      |> Enum.flat_map(fn t ->
+        if is_nil(t.event) do
+          [nil]
+        else
+          t.event
+          |> String.split()
+          |> Enum.map(fn
+            "*" -> "__wildcard__"
+            ".*" -> "__wildcard__"
+            desc ->
+              if String.ends_with?(desc, ".*") do
+                String.slice(desc, 0..-2//1) <> "__wild__"
+              else
+                desc
+              end
+          end)
+        end
+      end)
+      |> Enum.uniq()
 
-      {group, _ex_acc} =
-        tlist
-        |> Enum.drop(i + 1)
-        |> Enum.reduce({[t1], ex1}, fn t2, {grp, ex_acc} ->
-          ex2 = Semantics.compute_exit_set(t2, cfg, doc)
+    exit_map = Map.new(tlist, fn t -> {t.trans_id, Semantics.compute_exit_set(t, cfg, doc)} end)
 
-          if MapSet.disjoint?(ex_acc, ex2) do
-            {grp ++ [t2], MapSet.union(ex_acc, ex2)}
+    triggers
+    |> Enum.flat_map(fn trig ->
+      matching =
+        Enum.filter(tlist, fn t ->
+          if is_nil(trig) do
+            is_nil(t.event)
           else
-            {grp, ex_acc}
+            not is_nil(t.event) and Semantics.event_matches?(t.event, trig)
           end
         end)
 
-      if length(group) > 1, do: [group], else: []
+      if length(matching) <= 1 do
+        []
+      else
+        enumerate_disjoint_subsets(matching, exit_map)
+      end
     end)
+    |> Enum.uniq_by(fn grp -> Enum.map(grp, & &1.trans_id) |> Enum.sort() end)
+  end
+
+  defp enumerate_disjoint_subsets(tlist, exit_map) do
+    do_disjoint_subsets(tlist, [], MapSet.new(), exit_map)
+    |> Enum.filter(&(length(&1) >= 2))
+  end
+
+  defp do_disjoint_subsets([], acc, _ex_acc, _exit_map), do: [Enum.reverse(acc)]
+
+  defp do_disjoint_subsets([t | rest], acc, ex_acc, exit_map) do
+    without = do_disjoint_subsets(rest, acc, ex_acc, exit_map)
+    ex = Map.fetch!(exit_map, t.trans_id)
+
+    if MapSet.disjoint?(ex_acc, ex) do
+      do_disjoint_subsets(rest, [t | acc], MapSet.union(ex_acc, ex), exit_map) ++ without
+    else
+      without
+    end
   end
 
   defp build_edge_outcomes(trans_group, cfg, active, all_histories, doc) do
@@ -226,14 +259,18 @@ defmodule RSC.Liveness do
         {def_sets, def_reads} =
           case node.transitions do
             [def_t | _] ->
-              Enum.reduce(def_t.resolved_targets, {[], reads}, fn dt, {sa, ra} ->
-                if MapSet.member?(visited_h, tgt_qp) do
-                  {sa, ra}
-                else
-                  {sub_s, sub_r} = overapprox_targets(dt, doc, MapSet.put(visited_h, tgt_qp))
-                  {sa ++ sub_s, MapSet.union(ra, sub_r)}
-                end
-              end)
+              if MapSet.member?(visited_h, tgt_qp) do
+                {[], reads}
+              else
+                v2 = MapSet.put(visited_h, tgt_qp)
+
+                Enum.reduce(def_t.resolved_targets, {[[]], reads}, fn dt, {sa, ra} ->
+                  {sub_s, sub_r} = overapprox_targets(dt, doc, v2)
+                  {sib_s, sib_r} = parallel_ancestor_siblings(dt, parent_qp, def_t.resolved_targets, doc, v2)
+                  {sa |> cartesian_append(sub_s) |> cartesian_append(sib_s),
+                   ra |> MapSet.union(sub_r) |> MapSet.union(sib_r)}
+                end)
+              end
 
             [] ->
               {[], reads}
@@ -273,12 +310,19 @@ defmodule RSC.Liveness do
       IR.is_compound?(doc, tgt_qp) ->
         if node.initial_decl && node.initial_decl.resolved_targets != [] do
           {all_sets, reads_all} =
-            Enum.reduce(node.initial_decl.resolved_targets, {[], MapSet.new()}, fn it, {sa, ra} ->
+            Enum.reduce(node.initial_decl.resolved_targets, {[[]], MapSet.new()}, fn it, {sa, ra} ->
               {sub_s, sub_r} = overapprox_targets(it, doc, visited_h)
-              {sa ++ sub_s, MapSet.union(ra, sub_r)}
+              {sib_s, sib_r} = parallel_ancestor_siblings(it, tgt_qp, node.initial_decl.resolved_targets, doc, visited_h)
+              {sa |> cartesian_append(sub_s) |> cartesian_append(sib_s),
+               ra |> MapSet.union(sub_r) |> MapSet.union(sib_r)}
             end)
 
-          {Enum.uniq(all_sets), reads_all}
+          unique =
+            all_sets
+            |> Enum.map(fn s -> s |> Enum.uniq() |> Enum.sort_by(&Map.fetch!(doc.nodes, &1).doc_order) end)
+            |> Enum.uniq()
+
+          {unique, reads_all}
         else
           case IR.non_history_children(doc, tgt_qp) do
             [first | _] -> overapprox_targets(first, doc, visited_h)
@@ -289,6 +333,34 @@ defmodule RSC.Liveness do
       true ->
         {[[tgt_qp]], MapSet.new()}
     end
+  end
+
+  defp parallel_ancestor_siblings(tgt_qp, stop_qp, all_targets, doc, visited_h) do
+    [_ | ancs] = IR.ancestors_of(doc, tgt_qp)
+
+    ancs
+    |> Enum.take_while(&(&1 != stop_qp))
+    |> Enum.reduce({[[]], MapSet.new()}, fn anc, {sa, ra} ->
+      anc_node = Map.fetch!(doc.nodes, anc)
+
+      if anc_node.kind == :parallel do
+        Enum.reduce(anc_node.children, {sa, ra}, fn ch, {sa2, ra2} ->
+          already =
+            Enum.any?(all_targets, fn tg ->
+              tg == ch or IR.is_descendant?(doc, tg, ch)
+            end)
+
+          if already do
+            {sa2, ra2}
+          else
+            {sub_s, sub_r} = overapprox_targets(ch, doc, visited_h)
+            {cartesian_append(sa2, sub_s), MapSet.union(ra2, sub_r)}
+          end
+        end)
+      else
+        {sa, ra}
+      end
+    end)
   end
 
   defp enumerate_subconfigs(state_qp, doc) do

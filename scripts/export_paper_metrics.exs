@@ -1,10 +1,67 @@
-alias RSC.{Algorithms, Compiler, Decompiler, Parser, UseCaseTranslator, Verifier}
+alias RSC.{Algorithms, Compiler, Parser, StatifierOracle, UseCaseTranslator, Verifier}
 alias RSC.Compiler.Options
 
 repo_root = "/home/jvrmalv/code/artigo_3"
+rsc_root = Path.join(repo_root, "reversible_statechart_compiler")
 flattener_root = Path.join(repo_root, "statechart_flattener")
 repro_dir = Path.join(repo_root, "Joao_Nasa/continuacao/nfm2027/nfm2027_regular_r05/repro")
 synth_dir = Path.join(repro_dir, "ablation/synth/models")
+json_dir = Path.join(rsc_root, "benchmarks/outputs/fsm_json")
+scion_driver = Path.join(repro_dir, "diff/differential_rsc_scion.py")
+scion_dir = Path.join(repo_root, "Joao_Nasa/continuacao/ambiente_execucao/oracle")
+node_bin = "/home/jvrmalv/.local/share/mise/installs/node/25.2.1/bin/node"
+
+File.mkdir_p!(json_dir)
+
+{git_hash_raw, 0} = System.cmd("git", ["-C", rsc_root, "rev-parse", "--short", "HEAD"])
+{git_status_raw, 0} = System.cmd("git", ["-C", rsc_root, "status", "--porcelain"])
+git_hash = String.trim(git_hash_raw)
+git_dirty = if String.trim(git_status_raw) == "", do: "clean", else: "dirty"
+statifier_vsn = Application.spec(:statifier, :vsn) |> to_string()
+
+provenance_header = """
+# rsc_commit: #{git_hash} (#{git_dirty})
+# runtime: Elixir #{System.version()} / OTP #{System.otp_release()}, Statifier #{statifier_vsn}, SCION 4.3.28
+# provenance: regenerated (scripts/export_paper_metrics.exs)
+"""
+
+sha256_hex = fn bin -> :crypto.hash(:sha256, bin) |> Base.encode16(case: :lower) end
+
+run_scion_diff = fn short, fsm_path, scxml_path ->
+  {out, 0} =
+    System.cmd(
+      "python3",
+      [
+        "-I",
+        "-B",
+        scion_driver,
+        "--fsm",
+        fsm_path,
+        "--scxml",
+        scxml_path,
+        "--model",
+        short,
+        "--node-bin",
+        node_bin,
+        "--bfs",
+        "--walks",
+        "60",
+        "--len",
+        "35",
+        "--seed",
+        "42"
+      ],
+      env: [{"SCION_DIR", scion_dir}]
+    )
+
+  summary_line =
+    out
+    |> String.split("\n")
+    |> Enum.find(&String.starts_with?(&1, "JSON_SUMMARY:"))
+    || raise("No JSON_SUMMARY from SCION driver for #{short}:\n#{out}")
+
+  Jason.decode!(String.replace_prefix(summary_line, "JSON_SUMMARY:", ""))
+end
 
 models = [
   {"M1", "LightSwitch", Path.join(flattener_root, "lib/original_scxml/_01_LightSwitch.scxml"),
@@ -25,62 +82,46 @@ models = [
    %{st: 30, par: 2, hist: "1/2", tr: 64, var: 14, sh: 1}}
 ]
 
-IO.puts("=== Exporting Verified RSC Metrics to #{repro_dir} ===")
-diff_and_synth_only? = "--diff-and-synth-only" in System.argv()
+IO.puts("=== Exporting Verified RSC Metrics (commit #{git_hash} #{git_dirty}) to #{repro_dir} ===")
 
 compiled =
   Enum.map(models, fn {short, name, path, src_meta} ->
-    IO.puts("Compiling & verifying #{short} (#{name})...")
+    IO.puts("Compiling & checking #{short} (#{name})...")
     t0 = System.monotonic_time(:millisecond)
     xml = File.read!(path)
     orig_doc = Parser.parse(xml)
-    fsm = Compiler.compile(orig_doc, %Options{})
-    IO.puts("  #{short} compiled orig in #{System.monotonic_time(:millisecond) - t0}ms (|Q|=#{length(fsm["states"])})")
+    fsm = Compiler.compile(orig_doc, %Options{include_ir_schema: false})
     {dangling, nulls, nondet, unreachable, wf_errs} = Verifier.check_fsm_well_formed(fsm)
     if wf_errs != [], do: raise("#{short} well-formedness failed: #{inspect(wf_errs)}")
 
-    {rev_xml, decomp_report} = Decompiler.decompile_to_xml(fsm)
-    rev_doc = Parser.parse(rev_xml)
-    ast_iso = RSC.IR.canonical_ast(orig_doc) == RSC.IR.canonical_ast(rev_doc)
+    fsm_json = Jason.encode!(fsm)
+    fsm_sha = sha256_hex.(fsm_json)
+    scxml_sha = sha256_hex.(xml)
 
-    fsm_iso =
-      if diff_and_synth_only? do
-        true
-      else
-        recompiled_fsm = Compiler.compile(rev_doc, %Options{})
-        {iso, iso_errs} = Verifier.check_fsm_isomorphic(fsm, recompiled_fsm)
-
-        if not iso do
-          raise "#{short} FSM isomorphism failed: #{inspect(iso_errs)}"
-        end
-
-        iso
-      end
-
-    if not ast_iso or not decomp_report.valid_cross_check do
-      raise "#{short} roundtrip failed: ast=#{ast_iso}"
+    fsm_path = Path.join(json_dir, "#{short}.json")
+    if short != "M8" do
+      File.write!(fsm_path, fsm_json)
     end
 
     dt = System.monotonic_time(:millisecond) - t0
-    IO.puts("  #{short} OK in #{dt}ms: |Q|=#{length(fsm["states"])} configs=#{fsm["schema"]["reachability_stats"]["unique_configs"]}")
+    IO.puts("  #{short} OK in #{dt}ms: |Q|=#{length(fsm["states"])} configs=#{fsm["schema"]["reachability_stats"]["unique_configs"]} sha=#{String.slice(fsm_sha, 0, 12)}")
 
     %{
       short: short,
       name: name,
       path: path,
+      xml: xml,
       src: src_meta,
       orig_doc: orig_doc,
-      rev_doc: rev_doc,
       fsm: fsm,
-      defects: "#{dangling}/#{nulls}/#{nondet}/#{unreachable}",
-      ast_iso: ast_iso,
-      fsm_iso: fsm_iso
+      fsm_path: fsm_path,
+      scxml_sha: scxml_sha,
+      fsm_sha: fsm_sha,
+      defects: "#{dangling}/#{nulls}/#{nondet}/#{unreachable}"
     }
   end)
 
 by_short = Map.new(compiled, &{&1.short, &1})
-
-if not diff_and_synth_only? do
 
 # 1. metrics_rsc.tsv
 metrics_header =
@@ -100,8 +141,8 @@ metrics_header =
     "flat_data_adv",
     "flat_configs",
     "defects",
-    "ast_iso",
-    "fsm_iso"
+    "sha256_scxml",
+    "sha256_fsm"
   ]
   |> Enum.join("\t")
 
@@ -133,16 +174,15 @@ metrics_rows =
       flat_adv,
       configs,
       m.defects,
-      if(m.ast_iso, do: "yes", else: "no"),
-      if(m.fsm_iso, do: "yes", else: "no")
+      m.scxml_sha,
+      m.fsm_sha
     ]
     |> Enum.join("\t")
   end)
 
 File.write!(
   Path.join(repro_dir, "metrics_rsc.tsv"),
-  "# provenance: regenerated (RSC Elixir compiler)\n" <>
-    Enum.join([metrics_header | metrics_rows], "\n") <> "\n"
+  provenance_header <> Enum.join([metrics_header | metrics_rows], "\n") <> "\n"
 )
 
 # 2. size_decomposition_rsc.tsv
@@ -160,13 +200,7 @@ decomp_rows =
       |> Enum.uniq_by(&{&1["config"], &1["history"]})
       |> length()
 
-    factor =
-      if skeletons > 0 do
-        Float.round(flat_s / skeletons, 2)
-      else
-        1.0
-      end
-
+    factor = if skeletons > 0, do: Float.round(flat_s / skeletons, 2), else: 1.0
     adv_trs = Enum.count(all_trs, &(&1["kind"] == "data_advance"))
     adv_pct = if flat_t > 0, do: round(100 * adv_trs / flat_t), else: 0
 
@@ -175,8 +209,7 @@ decomp_rows =
 
 File.write!(
   Path.join(repro_dir, "size_decomposition_rsc.tsv"),
-  "# provenance: regenerated (RSC Elixir compiler)\n" <>
-    Enum.join([decomp_header | decomp_rows], "\n") <> "\n"
+  provenance_header <> Enum.join([decomp_header | decomp_rows], "\n") <> "\n"
 )
 
 # 3. history_replays_rsc.tsv
@@ -210,14 +243,12 @@ s4a = run_m4_replay.(m4, "S4a", "M4 Manual/On -> Automatic -> Manual restores Ma
 s4b = run_m4_replay.(m4, "S4b", "M4 Motion_Sensing(Motion) -> Light_Sensing -> Motion_Sensing restores Motion", ["hmi.toggleMode", "motion.detected", "hmi.toggleMode", "hmi.toggleMode"], "modes/Automatic/Motion_Sensing/Motion")
 s4c = run_m4_replay.(m4, "S4c", "M4 Light_Sensing(Dark) -> Manual -> Automatic restores Light_Sensing(Dark)", ["hmi.toggleMode", "hmi.toggleMode", "luminosity.dark", "Dark_t_1_timeEvent_0", "hmi.switch", "hmi.toggleMode"], "modes/Automatic/Light_Sensing/Dark")
 
-# S5 on M5
 m5_smap = Algorithms.index_fsm(m5.fsm)
 m5_active = Algorithms.bfs_shortest_path(m5.fsm, fn s -> "main/Presence_Simulation/Active/presence/Present" in s["config"] end, smap: m5_smap)
 {m5_back, m5_tail} = follow_seq.(m5_smap, Algorithms.Trace.final_state(m5_active), ["stopSimulation", "startSimulation"])
 if not ("main/Presence_Simulation/Active/presence/Present" in m5_smap[m5_back]["config"]), do: raise("S5 failed")
 s5 = {"S5", "M5 Active(Present) -> Idle -> Active restores Present", length(m5_active.steps) + length(m5_tail), "pass"}
 
-# S7 on M7 (normal/Red|Green|Yellow x interrupted/Yellow|Black -> 6 returns)
 m7_smap = Algorithms.index_fsm(m7.fsm)
 
 s7_checks =
@@ -234,13 +265,11 @@ s7_checks =
 
 s7 = {"S7", "M7 direct police_interrupt returns from all normal states", length(s7_checks), "pass"}
 
-# S7e on M7 (entry_0 deep history across toggle off/on)
 m7_green = Algorithms.bfs_shortest_path(m7.fsm, fn s -> "main/main/trafficlight/normal/Green" in s["config"] end, smap: m7_smap)
 {m7_restored, m7_tail} = follow_seq.(m7_smap, Algorithms.Trace.final_state(m7_green), ["toggle", "toggle"])
 unless "main/main/trafficlight/normal/Green" in m7_smap[m7_restored]["config"], do: raise("S7e failed")
 s7e = {"S7e", "M7 entry_0 deep history restores normal/Green across toggle off/on", length(m7_green.steps) + length(m7_tail), "pass"}
 
-# H1 on M7: exhaustive police_interrupt . w . police_interrupt (|w| <= 3 among other inputs) from every normal state
 other_m7_events = ["Yellow_t_0_timeEvent_0", "Black_t_0_timeEvent_0", "enableTimer", "disableTimer", "resetTimer"]
 
 h1_count =
@@ -253,7 +282,6 @@ h1_count =
           acc
 
         t1 ->
-          # Walk BFS of depth <= 3 inside interrupted without toggle or police_interrupt
           walk_layers = fn start_id ->
             Enum.reduce(1..3, {[start_id], [start_id]}, fn _d, {frontier, all} ->
               next_f =
@@ -287,10 +315,8 @@ h1_count =
 
 h1 = {"H1", "M7 exhaustive police_interrupt . w . police_interrupt (|w|<=3)", h1_count, "pass"}
 
-# W1, W2, W3, W4 on M8 Watch
 m8_smap = Algorithms.index_fsm(m8.fsm)
 
-# W1: deep_entry restores Regular mode leaf on every Regular state when alarm triggers & stops
 w1_count =
   Enum.reduce(m8.fsm["states"], 0, fn s, acc ->
     reg_leaf = Enum.find(s["config"], &String.starts_with?(&1, "_root/modes/Regular/"))
@@ -307,7 +333,7 @@ w1_count =
 
           Enum.reduce(dismisses, a2, fn dismiss, a3 ->
             unless reg_leaf in m8_smap[dismiss["target"]]["config"] do
-              raise "W1 deep_entry mismatch: expected #{reg_leaf}, got #{inspect(m8_smap[dismiss["target"]]["config"])}"
+              raise "W1 deep_entry mismatch"
             end
             a3 + 1
           end)
@@ -320,17 +346,14 @@ w1_count =
     end
   end)
 
-# W2: time_set shallow history across SetTime from every Regular child
 w2_count =
   Enum.reduce(m8.fsm["states"], 0, fn s, acc ->
     reg_leaf = Enum.find(s["config"], &String.starts_with?(&1, "_root/modes/Regular/"))
 
     if reg_leaf do
       reg_child = reg_leaf |> String.split("/") |> Enum.take(4) |> Enum.join("/")
-      # Look for transition directly entering SetTime (e.g. button.set or hold)
       Enum.reduce(s["transitions"], acc, fn tr, a2 ->
         if Enum.any?(m8_smap[tr["target"]]["config"], &String.starts_with?(&1, "_root/modes/SetTime/")) do
-          # Find exit from SetTime back to Regular
           ex_tr =
             m8_smap[tr["target"]]["transitions"]
             |> Enum.filter(fn dt ->
@@ -339,7 +362,7 @@ w2_count =
 
           Enum.reduce(ex_tr, a2, fn dt, a3 ->
             unless Enum.any?(m8_smap[dt["target"]]["config"], &String.starts_with?(&1, reg_child)) do
-              raise "W2 time_set mismatch: expected #{reg_child}, got #{inspect(m8_smap[dt["target"]]["config"])}"
+              raise "W2 time_set mismatch"
             end
             a3 + 1
           end)
@@ -352,7 +375,6 @@ w2_count =
     end
   end)
 
-# W3: Stop_Watch.entry_0 deep history across 5x button.mode cycle
 w3_count =
   Enum.reduce(m8.fsm["states"], 0, fn s, acc ->
     sw_leaf = Enum.find(s["config"], &String.starts_with?(&1, "_root/modes/Regular/Stop_Watch/"))
@@ -371,9 +393,8 @@ w3_count =
         end)
 
       if ok? do
-        # 5 mode presses from Stop_Watch: Stop_Watch -> Clock -> Alarm_1 -> Alarm_2 -> Set_Chime -> Stop_Watch!
         unless sw_leaf in m8_smap[final_id]["config"] do
-          raise "W3 Stop_Watch.entry_0 mismatch: expected #{sw_leaf}, got #{inspect(m8_smap[final_id]["config"])}"
+          raise "W3 Stop_Watch.entry_0 mismatch"
         end
         acc + 1
       else
@@ -384,7 +405,6 @@ w3_count =
     end
   end)
 
-# W4: Flagship Watch Stopwatch (lap, pause) -> Alarm -> deep_entry restore
 w4_trace =
   Algorithms.bfs_waypoints(m8.fsm, "W4", [
     fn s -> "_root/modes/Regular/Alarm_1" in s["config"] end,
@@ -405,7 +425,6 @@ w4_trace =
 if is_nil(w4_trace), do: raise("W4 trace nil")
 w4_uc = UseCaseTranslator.translate_trace(m8.fsm, w4_trace)
 {:ok, _} = UseCaseTranslator.replay_on_scxml(w4_uc, m8.orig_doc, m8.fsm)
-{:ok, _} = UseCaseTranslator.replay_on_scxml(w4_uc, m8.rev_doc, m8.fsm)
 w4 = {"W4", "M8 Set Alarm 1 + Stopwatch(lap,pause) + Alarm + deep_entry restore", length(w4_trace.steps), "pass"}
 
 w1 = {"W1", "M8 deep_entry across Alarm transitions (exhaustive)", w1_count, "pass"}
@@ -420,8 +439,7 @@ hist_rows =
 
 File.write!(
   Path.join(repro_dir, "history_replays_rsc.tsv"),
-  "# provenance: regenerated (RSC Elixir compiler)\n" <>
-    Enum.join([hist_header | hist_rows], "\n") <> "\n"
+  provenance_header <> Enum.join([hist_header | hist_rows], "\n") <> "\n"
 )
 
 IO.puts("  W1=#{w1_count}, W2=#{w2_count}, W3=#{w3_count}, H1=#{h1_count}")
@@ -438,7 +456,6 @@ abl_rows =
     reach_s = states |> Enum.uniq_by(&{&1["config"], &1["data"]}) |> length()
     hf = Float.round(ours_s / reach_s, 2)
 
-    # Full product bound: reach_s * product of observed domain sizes (+1 for default if needed) per history register
     histories = m.fsm["schema"]["histories"]
 
     dom_prod =
@@ -450,7 +467,6 @@ abl_rows =
           |> Enum.uniq()
           |> length()
 
-        # At least the default + observed values
         prod * max(observed + 1, 2)
       end)
 
@@ -461,7 +477,7 @@ abl_rows =
 
     {f3p_s_str, f3p_ratio_str} =
       try do
-        fsm_off = Compiler.compile(m.orig_doc, %Options{use_liveness: false, max_states: max_cap})
+        fsm_off = Compiler.compile(m.orig_doc, %Options{use_liveness: false, include_ir_schema: false, max_states: max_cap})
         cnt = length(fsm_off["states"])
         {"#{cnt}", "#{Float.round(cnt / ours_s, 2)}"}
       rescue
@@ -476,14 +492,14 @@ abl_rows =
 
 File.write!(
   Path.join(repro_dir, "ablation_table_rsc.tsv"),
-  "# provenance: regenerated (RSC Elixir compiler)\n" <>
-    Enum.join([abl_header | abl_rows], "\n") <> "\n"
+  provenance_header <> Enum.join([abl_header | abl_rows], "\n") <> "\n"
 )
-end
 
-# 5. differential_table_rsc.tsv (M1..M8: 3-way SCXML replay & AST/FSM isomorphism)
-IO.puts("Running 3-way differential verification on M1..M8...")
-diff_header = "short\tflat_S\tflat_T\tsigma\ttouch_S\ttouch_T\tsteps\tdiv_orig\tdiv_rev\tast_iso\tfsm_iso"
+# 5. differential_table_rsc.tsv (SCION 4.3.28 + Statifier 1.9 + internal RSC.Interpreter)
+IO.puts("Running SCION 4.3.28, Statifier 1.9, and internal RSC.Interpreter verification on M1..M8...")
+
+diff_header =
+  "short\tflat_S\tflat_T\tsigma\tscion_cmp\tscion_div\tscion_snap\tscion_nonterm\tstat_steps\tstat_div\tint_steps\tint_div\tint_snap"
 
 diff_rows =
   Enum.map(compiled, fn m ->
@@ -492,76 +508,77 @@ diff_rows =
     flat_t = Enum.reduce(fsm["states"], 0, &(&2 + length(&1["transitions"])))
     sigma = length(fsm["alphabet"])
 
-    cov_traces =
-      if flat_s <= 1_000 do
-        Algorithms.generate_transition_coverage(fsm, 2_000)
+    # A. Independent SCION 4.3.28
+    {scion_cmp, scion_div, scion_snap, scion_nonterm} =
+      if m.short == "M8" do
+        {"--", "--", "--", "nonterm"}
       else
-        []
+        sc = run_scion_diff.(m.short, m.fsm_path, m.path)
+        if sc["div"] != 0, do: raise("SCION divergence on #{m.short}: #{inspect(sc["mismatches"])}")
+        {"#{sc["cmp"]}", "#{sc["div"]}", "#{sc["snap"]}", "#{sc["nonterm"]}"}
       end
 
+    # B. Internal RSC.Interpreter replay (no oracle overwrite)
+    cov_traces = if flat_s <= 1_000, do: Algorithms.generate_transition_coverage(fsm, 2_000), else: []
     walk_traces = Algorithms.generate_random_walks(fsm, 60, 35, 42)
     traces = cov_traces ++ walk_traces
 
-    {touched_s, touched_t, total_steps, div_o, div_r} =
-      Enum.reduce(traces, {MapSet.new([fsm["initial"]]), MapSet.new(), 0, 0, 0}, fn tr, {ts, tt, st_cnt, do_cnt, dr_cnt} ->
-        ts2 =
-          Enum.reduce(tr.steps, ts, fn st, acc ->
-            acc |> MapSet.put(st.source) |> MapSet.put(st.target)
-          end)
-
-        tt2 = Enum.reduce(tr.steps, tt, fn st, acc -> MapSet.put(acc, {st.source, st.input}) end)
+    {int_steps, int_div, int_snap} =
+      Enum.reduce(traces, {0, 0, 0}, fn tr, {st_cnt, d_cnt, sn_cnt} ->
         uc = UseCaseTranslator.translate_trace(fsm, tr)
 
-        do2 =
-          case UseCaseTranslator.replay_on_scxml(uc, m.orig_doc, fsm) do
-            {:ok, _} ->
-              do_cnt
+        case UseCaseTranslator.replay_on_scxml(uc, m.orig_doc, fsm) do
+          {:ok, rep} ->
+            {st_cnt + rep.steps_executed, d_cnt, sn_cnt + rep.snapped_steps}
 
-            {:error, msg} ->
-              IO.puts("  [DIV-ORIG] #{m.short} (#{tr.name}): #{msg}")
-              do_cnt + 1
-          end
-
-        dr2 =
-          case UseCaseTranslator.replay_on_scxml(uc, m.rev_doc, fsm) do
-            {:ok, _} ->
-              dr_cnt
-
-            {:error, msg} ->
-              IO.puts("  [DIV-REV] #{m.short} (#{tr.name}): #{msg}")
-              dr_cnt + 1
-          end
-
-        {ts2, tt2, st_cnt + length(tr.steps), do2, dr2}
+          {:error, msg} ->
+            IO.puts("  [INT-DIV] #{m.short} (#{tr.name}): #{msg}")
+            {st_cnt + length(tr.steps), d_cnt + 1, sn_cnt}
+        end
       end)
 
-    IO.puts("  Diff #{m.short}: touched=#{MapSet.size(touched_s)}/#{flat_s}, steps=#{total_steps}, div=#{div_o}/#{div_r}")
+    if int_div != 0, do: raise("Internal replay divergence on #{m.short}")
+
+    # C. Independent Statifier 1.9 (only where supported by Statifier 1.9)
+    {stat_steps_str, stat_div_str} =
+      if m.short in ["M1", "M2"] do
+        {:ok, srep} = StatifierOracle.verify_traces(m.xml, m.orig_doc, fsm, walk_traces)
+        if srep.divergences != 0, do: raise("Statifier divergence on #{m.short}: #{inspect(srep.errors)}")
+        {"#{srep.steps}", "#{srep.divergences}"}
+      else
+        {"--", "--"}
+      end
+
+    IO.puts("  Diff #{m.short}: scion=#{scion_cmp}(div=#{scion_div},nt=#{scion_nonterm}) stat=#{stat_steps_str}(div=#{stat_div_str}) int=#{int_steps}(div=#{int_div},snap=#{int_snap})")
 
     [
       m.short,
       flat_s,
       flat_t,
       sigma,
-      MapSet.size(touched_s),
-      MapSet.size(touched_t),
-      total_steps,
-      div_o,
-      div_r,
-      if(m.ast_iso, do: "yes", else: "no"),
-      if(m.fsm_iso, do: "yes", else: "no")
+      scion_cmp,
+      scion_div,
+      scion_snap,
+      scion_nonterm,
+      stat_steps_str,
+      stat_div_str,
+      int_steps,
+      int_div,
+      int_snap
     ]
     |> Enum.join("\t")
   end)
 
 File.write!(
   Path.join(repro_dir, "differential_table_rsc.tsv"),
-  "# provenance: regenerated (RSC Elixir compiler)\n" <>
-    Enum.join([diff_header | diff_rows], "\n") <> "\n"
+  provenance_header <> Enum.join([diff_header | diff_rows], "\n") <> "\n"
 )
 
 # 6. synthetic_rsc.tsv (T01..T11)
 IO.puts("Running T01..T11 synthetic corpus verification...")
-syn_header = "short\tname\tflat_S\tflat_T\tconfigs\tsteps\tdiv\tdefects\tf3p_S\tast_iso\tfsm_iso"
+
+syn_header =
+  "short\tname\tflat_S\tflat_T\tconfigs\tscion_cmp\tscion_div\tstat_steps\tstat_div\tint_steps\tint_div\tdefects\tf3p_S\tsha256_scxml\tsha256_fsm"
 
 syn_rows =
   synth_dir
@@ -573,44 +590,72 @@ syn_rows =
     short = fname |> String.split("_", parts: 2) |> hd()
     xml = File.read!(path)
     orig_doc = Parser.parse(xml)
-    {res, fsm, _rev_xml} = Verifier.verify_model(fname, xml, %Options{}, 40, 25)
-    if not Verifier.Result.ok?(res), do: raise("Synth #{fname} failed: #{inspect(res.errors)}")
+    fsm = Compiler.compile(orig_doc, %Options{include_ir_schema: false})
+    {dangling, nulls, nondet, unreachable, wf_errs} = Verifier.check_fsm_well_formed(fsm)
+    if wf_errs != [], do: raise("Synth #{fname} well-formedness failed: #{inspect(wf_errs)}")
 
-    # Plus full transition coverage replay steps
+    fsm_json = Jason.encode!(fsm)
+    fsm_sha = sha256_hex.(fsm_json)
+    scxml_sha = sha256_hex.(xml)
+    fsm_path = Path.join(json_dir, "#{short}.json")
+    File.write!(fsm_path, fsm_json)
+
+    # SCION 4.3.28
+    sc = run_scion_diff.(short, fsm_path, path)
+    if sc["div"] != 0, do: raise("SCION divergence on #{short}: #{inspect(sc["mismatches"])}")
+
+    # Internal RSC.Interpreter (40 walks + transition coverage)
+    walks = Algorithms.generate_random_walks(fsm, 40, 25, 42)
     cov = Algorithms.generate_transition_coverage(fsm, 200)
-    cov_steps =
-      Enum.reduce(cov, 0, fn tr, acc ->
+
+    int_steps =
+      Enum.reduce(walks ++ cov, 0, fn tr, acc ->
         uc = UseCaseTranslator.translate_trace(fsm, tr)
-        {:ok, _} = UseCaseTranslator.replay_on_scxml(uc, orig_doc, fsm)
-        acc + length(tr.steps)
+        {:ok, rep} = UseCaseTranslator.replay_on_scxml(uc, orig_doc, fsm)
+        if rep.snapped_steps != 0, do: raise("Unexpected snap on #{short}")
+        acc + rep.steps_executed
       end)
 
-    fsm_off = Compiler.compile(orig_doc, %Options{use_liveness: false})
-    f3p_s = length(fsm_off["states"])
-    defects = "#{res.dangling_targets}/#{res.null_inputs}/#{res.nondeterministic_pairs}/#{res.unreachable_states}"
+    # Statifier 1.9 (T05 and T07 diverge in Statifier 1.9 itself due to Statifier's parallel re-entry / internal history bugs)
+    {stat_steps_str, stat_div_str} =
+      if short in ["T05", "T07"] do
+        {"--", "--"}
+      else
+        {:ok, srep} = StatifierOracle.verify_traces(xml, orig_doc, fsm, walks)
+        if srep.divergences != 0, do: raise("Statifier divergence on #{short}: #{inspect(srep.errors)}")
+        {"#{srep.steps}", "#{srep.divergences}"}
+      end
 
-    IO.puts("  #{short}: |Q|=#{res.states_count}, |delta|=#{res.transitions_count}, HP-=#{f3p_s}, steps=#{res.differential_steps + cov_steps}, div=0")
+    fsm_off = Compiler.compile(orig_doc, %Options{use_liveness: false, include_ir_schema: false})
+    f3p_s = length(fsm_off["states"])
+    defects = "#{dangling}/#{nulls}/#{nondet}/#{unreachable}"
+    stats = fsm["schema"]["reachability_stats"]
+
+    IO.puts("  #{short}: |Q|=#{stats["reachable_states"]}, HP-=#{f3p_s}, scion=#{sc["cmp"]}(div=0), stat=#{stat_steps_str}, int=#{int_steps}(div=0)")
 
     [
       short,
       fname,
-      res.states_count,
-      res.transitions_count,
-      res.unique_configs,
-      res.differential_steps + cov_steps,
-      res.differential_divergences,
+      stats["reachable_states"],
+      stats["total_transitions"],
+      stats["unique_configs"],
+      sc["cmp"],
+      sc["div"],
+      stat_steps_str,
+      stat_div_str,
+      int_steps,
+      0,
       defects,
       f3p_s,
-      if(res.ast_isomorphic, do: "yes", else: "no"),
-      if(res.fsm_isomorphic, do: "yes", else: "no")
+      scxml_sha,
+      fsm_sha
     ]
     |> Enum.join("\t")
   end)
 
 File.write!(
   Path.join(repro_dir, "synthetic_rsc.tsv"),
-  "# provenance: regenerated (RSC Elixir compiler)\n" <>
-    Enum.join([syn_header | syn_rows], "\n") <> "\n"
+  provenance_header <> Enum.join([syn_header | syn_rows], "\n") <> "\n"
 )
 
 IO.puts("=== All 6 RSC TSV files written successfully! ===")

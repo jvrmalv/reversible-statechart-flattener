@@ -1,7 +1,14 @@
 defmodule RSC.Compiler do
   @moduledoc """
-  On-the-fly compiler from W3C SCXML (`%RSC.IR.Doc{}`) to Reversible Canonical
-  Traversable FSMs (RCT-FSMs, format `"rct-fsm-v1"`).
+  On-the-fly compiler from W3C SCXML (`%RSC.IR.Doc{}`) to traceable Canonical
+  Flat Mealy FSMs (format `"rct-fsm-v1"`).
+
+  Layer 1 records per-state traceability (`config`, `data`, `history`) and
+  per-transition source transition IDs (`fired`), enabling flat-to-SCXML
+  use-case translation. Setting `include_ir_schema: true` (default) attaches
+  the parsed IR sidecar (`document`, `datamodel`, `hierarchy`,
+  `transition_catalog`) for visualization and SCXML reconstruction; setting
+  `include_ir_schema: false` emits only lightweight Layer-1 metadata.
   """
 
   alias RSC.{Domains, Expr, IR, Liveness, Parser, Semantics}
@@ -14,6 +21,7 @@ defmodule RSC.Compiler do
               include_cycle_ticks: true,
               include_data_advance: true,
               use_liveness: true,
+              include_ir_schema: true,
               max_states: 200_000
 
     @type t :: %__MODULE__{
@@ -21,6 +29,7 @@ defmodule RSC.Compiler do
             include_cycle_ticks: boolean(),
             include_data_advance: boolean(),
             use_liveness: boolean(),
+            include_ir_schema: boolean(),
             max_states: pos_integer()
           }
   end
@@ -44,10 +53,17 @@ defmodule RSC.Compiler do
       if opts.use_liveness do
         Liveness.compute(doc)
       else
-        {_init_cfg, visited_cfgs, _edges, _lm, all_h} = Liveness.control_graph(doc)
-        all_set = MapSet.new(all_h)
-        {Map.new(visited_cfgs, &{&1, all_set}), all_h}
+        all_h =
+          doc.nodes
+          |> Map.values()
+          |> Enum.filter(&(&1.kind == :history))
+          |> Enum.sort_by(& &1.doc_order)
+          |> Enum.map(& &1.qpath)
+
+        {:all, all_h}
       end
+
+    all_histories_set = MapSet.new(all_histories)
 
     timer_events = find_scheduled_timer_events(doc)
     internal_raised = find_internal_raised_events(doc)
@@ -79,7 +95,8 @@ defmodule RSC.Compiler do
         {k, snap_to_domain(val, Map.fetch!(dm.domains, k))}
       end)
 
-    init_live_hist = project_live_history(%{}, Map.get(live_map, init_cfg, MapSet.new()))
+    init_live_hist =
+      project_live_history(%{}, live_keys_for(live_map, all_histories, all_histories_set, init_cfg))
     init_key = {init_cfg, init_guard_tuple, init_live_hist}
     init_id = format_state_id(init_key)
 
@@ -99,6 +116,8 @@ defmodule RSC.Compiler do
       doc: doc,
       dm: dm,
       live_map: live_map,
+      all_histories: all_histories,
+      all_histories_set: all_histories_set,
       timer_events: timer_events,
       internal_raised: internal_raised,
       opts: opts,
@@ -488,7 +507,9 @@ defmodule RSC.Compiler do
         |> Enum.map(fn {lbl, d_final} -> {lbl, d_final, eff} end)
       end)
 
-    target_live_keys = Map.get(ctx.live_map, new_cfg, MapSet.new())
+    target_live_keys =
+      live_keys_for(ctx.live_map, ctx.all_histories, ctx.all_histories_set, new_cfg)
+
     new_live_hist = project_live_history(new_hist_full, target_live_keys)
 
     Enum.reduce(branch_dicts, {trs_acc, seen_inps, st}, fn {lbl, d_map, eff}, {ta, si, s_acc} ->
@@ -738,6 +759,19 @@ defmodule RSC.Compiler do
       end)
   end
 
+  defp live_keys_for(_live_map, [], _all_set, _cfg), do: MapSet.new()
+  defp live_keys_for(:all, _all_h, all_set, _cfg), do: all_set
+
+  defp live_keys_for(live_map, _all_h, _all_set, cfg) do
+    case Map.fetch(live_map, cfg) do
+      {:ok, keys} ->
+        keys
+
+      :error ->
+        raise "Reachable configuration #{inspect(cfg)} missing from Liveness control-configuration graph"
+    end
+  end
+
   defp project_live_history(full_hist, live_keys) do
     live_keys
     |> MapSet.to_list()
@@ -851,19 +885,8 @@ defmodule RSC.Compiler do
         }
       end)
 
-    %{
+    base_schema = %{
       "schema_version" => "1.0",
-      "document" => %{
-        "name" => doc.name,
-        "version" => doc.version,
-        "datamodel_lang" => doc.datamodel_lang,
-        "xmlns" => doc.xmlns,
-        "initial_attr" => doc.initial_attr,
-        "initial_resolved" => doc.initial_resolved,
-        "root_children" => doc.root_children,
-        "root_script" => doc.root_script
-      },
-      "datamodel" => Enum.map(doc.datamodel, &%{"id" => &1.id, "expr" => &1.expr}),
       "domains" => %{
         "guard_vars" => dm.guard_vars,
         "display_vars" => dm.display_vars,
@@ -875,13 +898,32 @@ defmodule RSC.Compiler do
         "open_assign_vars" => dm.open_assign_vars
       },
       "histories" => all_histories,
-      "hierarchy" => hierarchy,
-      "transition_catalog" => transition_catalog,
       "options" => %{
         "include_cycle_ticks" => opts.include_cycle_ticks,
-        "include_data_advance" => opts.include_data_advance
+        "include_data_advance" => opts.include_data_advance,
+        "include_ir_schema" => opts.include_ir_schema
       }
     }
+
+    if opts.include_ir_schema do
+      Map.merge(base_schema, %{
+        "document" => %{
+          "name" => doc.name,
+          "version" => doc.version,
+          "datamodel_lang" => doc.datamodel_lang,
+          "xmlns" => doc.xmlns,
+          "initial_attr" => doc.initial_attr,
+          "initial_resolved" => doc.initial_resolved,
+          "root_children" => doc.root_children,
+          "root_script" => doc.root_script
+        },
+        "datamodel" => Enum.map(doc.datamodel, &%{"id" => &1.id, "expr" => &1.expr}),
+        "hierarchy" => hierarchy,
+        "transition_catalog" => transition_catalog
+      })
+    else
+      base_schema
+    end
   end
 
   defp serialize_stmt_ir({:assign, loc, expr}), do: %{"op" => "assign", "location" => loc, "expr" => expr}

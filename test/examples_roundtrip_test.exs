@@ -1,7 +1,7 @@
 defmodule RSC.ExamplesRoundtripTest do
   use ExUnit.Case, async: true
 
-  alias RSC.{Algorithms, StatifierOracle, UseCaseTranslator, Verifier}
+  alias RSC.{Algorithms, StatifierOracle, Verifier}
 
   @examples_dir Path.expand("../examples", __DIR__)
 
@@ -23,41 +23,22 @@ defmodule RSC.ExamplesRoundtripTest do
     end
   end
 
-  test "examples 01, 03, 04, 05 also match Statifier's native W3C Interpreter directly" do
+  test "examples 01..05 also match Statifier's native W3C Interpreter step-by-step (leaves + datamodel)" do
     for file <- [
           "01_hierarchy_oven.scxml",
+          "02_guarded_dimmer.scxml",
           "03_shallow_deep_history.scxml",
           "04_parallel_broadcast.scxml",
           "05_nested_parallel_history.scxml"
         ] do
       xml = File.read!(Path.join(@examples_dir, file))
       fsm = RSC.compile(xml)
-      {:ok, sc0} = StatifierOracle.init(xml)
       doc = RSC.parse(xml)
+      walks = Algorithms.generate_random_walks(fsm, 10, 20, 7)
 
-      walks = Algorithms.generate_random_walks(fsm, 5, 15, 7)
-
-      for w <- walks do
-        uc = UseCaseTranslator.translate_trace(fsm, w)
-        {:ok, replay_res} = UseCaseTranslator.replay_on_scxml(uc, doc, fsm)
-
-        sc_final =
-          Enum.reduce(uc.steps, sc0, fn st, sc ->
-            if st.op == :send_event do
-              {:ok, sc2} = StatifierOracle.step(sc, st.event)
-              sc2
-            else
-              sc
-            end
-          end)
-
-        expected_locals =
-          replay_res.final_config
-          |> Enum.map(&Map.fetch!(doc.nodes, &1).local_id)
-          |> MapSet.new()
-
-        assert StatifierOracle.active_leaves(sc_final) == expected_locals
-      end
+      {:ok, rep} = StatifierOracle.verify_traces(xml, doc, fsm, walks)
+      assert rep.divergences == 0, "#{file} Statifier mismatches: #{inspect(rep.errors)}"
+      assert rep.steps > 0
     end
   end
 end

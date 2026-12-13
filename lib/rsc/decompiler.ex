@@ -1,8 +1,11 @@
 defmodule RSC.Decompiler do
   @moduledoc """
-  Lossless decompiler: cross-validates the Layer-1 flat FSM against the
-  factored reversible schema, reconstructs `%RSC.IR.Doc{}` without any access
-  to original XML, and serializes back to valid W3C SCXML.
+  SCXML IR-sidecar serializer/decompiler: when the optional IR sidecar
+  (`schema.hierarchy`, `schema.transition_catalog`, `schema.document`,
+  `schema.datamodel`) is emitted, cross-validates the Layer-1 flat FSM against
+  that IR sidecar, reconstructs `%RSC.IR.Doc{}`, and serializes back to W3C SCXML.
+  (This reconstructs the SCXML from the serialized IR sidecar rather than
+  inverting flattening from the flat transition table alone.)
   """
 
   alias RSC.{IR, Serializer}

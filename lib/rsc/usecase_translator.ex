@@ -223,7 +223,14 @@ defmodule RSC.UseCaseTranslator do
   end
 
   @spec replay_on_scxml(UseCase.t(), Doc.t(), map() | nil) ::
-          {:ok, %{steps_executed: non_neg_integer(), final_config: [String.t()], final_data: map()}}
+          {:ok,
+           %{
+             steps_executed: non_neg_integer(),
+             exact_steps: non_neg_integer(),
+             snapped_steps: non_neg_integer(),
+             final_config: [String.t()],
+             final_data: map()
+           }}
           | {:error, String.t()}
   def replay_on_scxml(%UseCase{} = uc, %Doc{} = doc, fsm \\ nil) do
     interp = Interpreter.new(doc)
@@ -237,15 +244,22 @@ defmodule RSC.UseCaseTranslator do
       witness_vars =
         if fsm, do: MapSet.new(fsm["schema"]["domains"]["witness_vars"]), else: MapSet.new()
 
-      do_replay(uc.steps, 0, interp, domains, witness_vars)
+      do_replay(uc.steps, 0, 0, 0, interp, domains, witness_vars)
     end
   end
 
-  defp do_replay([], idx, interp, _domains, _witness_vars) do
-    {:ok, %{steps_executed: idx, final_config: interp.config, final_data: interp.data}}
+  defp do_replay([], idx, exact_cnt, snapped_cnt, interp, _domains, _witness_vars) do
+    {:ok,
+     %{
+       steps_executed: idx,
+       exact_steps: exact_cnt,
+       snapped_steps: snapped_cnt,
+       final_config: interp.config,
+       final_data: interp.data
+     }}
   end
 
-  defp do_replay([step | rest], idx, interp, domains, witness_vars) do
+  defp do_replay([step | rest], idx, exact_cnt, snapped_cnt, interp, domains, witness_vars) do
     res =
       case step.op do
         :send_event ->
@@ -275,17 +289,7 @@ defmodule RSC.UseCaseTranslator do
         :cycle_tick ->
           case Interpreter.step_tick(interp) do
             {:ok, _r, interp2} ->
-              # Keep quotient witness variables aligned to their canonical witness representative on cycle ticks
-              data2 =
-                Enum.reduce(witness_vars, interp2.data, fn wv, d ->
-                  if Map.has_key?(step.expected_guard_data, wv) do
-                    Map.put(d, wv, Map.fetch!(step.expected_guard_data, wv))
-                  else
-                    d
-                  end
-                end)
-
-              {:ok, %{interp2 | data: data2}}
+              {:ok, interp2}
 
             :no_transition ->
               {:error, "Step #{idx} (#{step.label}): cycle tick not enabled in #{inspect(interp.config)}"}
@@ -315,28 +319,56 @@ defmodule RSC.UseCaseTranslator do
           {:error,
            "Step #{idx} (#{step.label}) config mismatch: got #{inspect(interp2.config)}, expected #{inspect(step.expected_config)}"}
         else
-          data_mismatch =
-            Enum.find_value(step.expected_guard_data, fn {k, exp_v} ->
+          {data_mismatch, used_snap?} =
+            Enum.reduce_while(step.expected_guard_data, {nil, false}, fn {k, exp_v}, {_err, snap_acc} ->
               actual_v = Map.get(interp2.data, k)
 
-              actual_cmp =
-                if MapSet.member?(witness_vars, k) and Map.has_key?(domains, k) do
-                  snap_for_compare(actual_v, Map.fetch!(domains, k))
-                else
-                  actual_v
-                end
-
-              if actual_cmp != exp_v do
-                "Step #{idx} (#{step.label}) var #{k} mismatch: got #{inspect(actual_v)} (cmp=#{inspect(actual_cmp)}), expected #{inspect(exp_v)}"
+              if actual_v == exp_v do
+                {:cont, {nil, snap_acc}}
               else
-                nil
+                if MapSet.member?(witness_vars, k) and Map.has_key?(domains, k) do
+                  snapped_v = snap_for_compare(actual_v, Map.fetch!(domains, k))
+
+                  if snapped_v == exp_v do
+                    {:cont, {nil, true}}
+                  else
+                    {:halt,
+                     {"Step #{idx} (#{step.label}) var #{k} mismatch: got #{inspect(actual_v)} (cmp=#{inspect(snapped_v)}), expected #{inspect(exp_v)}",
+                      snap_acc}}
+                  end
+                else
+                  {:halt,
+                   {"Step #{idx} (#{step.label}) var #{k} mismatch: got #{inspect(actual_v)}, expected #{inspect(exp_v)}",
+                    snap_acc}}
+                end
               end
             end)
 
           if data_mismatch do
             {:error, data_mismatch}
           else
-            do_replay(rest, idx + 1, interp2, domains, witness_vars)
+            # Only AFTER comparison passes, keep quotient witness variables on their canonical
+            # witness representative across cycle ticks using snap_for_compare(actual_v, dom)
+            # (strictly derived from the oracle's own state and the static domain, never expected_guard_data).
+            interp_next =
+              if step.op == :cycle_tick do
+                data2 =
+                  Enum.reduce(witness_vars, interp2.data, fn wv, d ->
+                    if Map.has_key?(domains, wv) and Map.has_key?(d, wv) do
+                      Map.put(d, wv, snap_for_compare(Map.fetch!(d, wv), Map.fetch!(domains, wv)))
+                    else
+                      d
+                    end
+                  end)
+
+                %{interp2 | data: data2}
+              else
+                interp2
+              end
+
+            next_exact = if used_snap?, do: exact_cnt, else: exact_cnt + 1
+            next_snapped = if used_snap?, do: snapped_cnt + 1, else: snapped_cnt
+            do_replay(rest, idx + 1, next_exact, next_snapped, interp_next, domains, witness_vars)
           end
         end
     end

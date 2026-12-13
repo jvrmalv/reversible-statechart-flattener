@@ -10,6 +10,7 @@ defmodule RSC.Visualizer do
     Compiler,
     Decompiler,
     Domains,
+    FlatteningDemo,
     Liveness,
     Parser,
     Semantics,
@@ -101,11 +102,19 @@ defmodule RSC.Visualizer do
         {m, compiled_fsm, reversed_xml}
       end
 
-    {_init_cfg, visited_cfgs, _edges, live_map, _all_h} = Liveness.control_graph(orig_doc)
+    dm = Domains.analyze(orig_doc, compile_opts.domain_overrides)
+    cg_tuple = {_init_cfg, visited_cfgs, _cg_edges, live_map, _all_h} = Liveness.control_graph(orig_doc)
     schema = fsm["schema"]
 
     graph = build_graph_from_fsm(fsm, full_limit)
     use_cases = Keyword.get_lazy(opts, :use_cases, fn -> build_representative_usecases(fsm, orig_doc) end)
+
+    flattening_demo =
+      FlatteningDemo.build(orig_doc, dm, cg_tuple, fsm, graph,
+        compile_opts: compile_opts,
+        total_states_count: metrics["states_count"],
+        total_transitions_count: metrics["transitions_count"]
+      )
 
     %{
       "id" => id,
@@ -122,6 +131,7 @@ defmodule RSC.Visualizer do
       "domains" => schema["domains"],
       "liveness" => format_liveness(visited_cfgs, live_map),
       "graph" => graph,
+      "flattening_demo" => flattening_demo,
       "use_cases" => use_cases,
       "original_xml" => xml_text,
       "reversed_xml" => rev_xml,
@@ -153,7 +163,7 @@ defmodule RSC.Visualizer do
 
     orig_doc = Parser.parse(xml_text)
     dm = Domains.analyze(orig_doc)
-    {init_cfg, visited_cfgs, cg_edges, live_map, all_h} = Liveness.control_graph(orig_doc)
+    cg_tuple = {init_cfg, visited_cfgs, cg_edges, live_map, all_h} = Liveness.control_graph(orig_doc)
     schema = Compiler.build_schema(orig_doc, dm, all_h, %Options{})
 
     graph = build_quotient_graph_from_control(init_cfg, visited_cfgs, cg_edges, orig_doc, use_cases)
@@ -168,6 +178,12 @@ defmodule RSC.Visualizer do
       "diff_divergences" => 0,
       "is_quotient_graph" => true
     }
+
+    flattening_demo =
+      FlatteningDemo.build(orig_doc, dm, cg_tuple, nil, graph,
+        total_states_count: metrics["states_count"],
+        total_transitions_count: metrics["transitions_count"]
+      )
 
     %{
       "id" => id,
@@ -184,6 +200,7 @@ defmodule RSC.Visualizer do
       "domains" => schema["domains"],
       "liveness" => format_liveness(visited_cfgs, live_map),
       "graph" => graph,
+      "flattening_demo" => flattening_demo,
       "use_cases" => use_cases,
       "original_xml" => xml_text,
       "reversed_xml" => rev_xml,

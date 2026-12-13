@@ -264,6 +264,31 @@ defmodule RSC.StressT01T11Test do
     {:ok, sc0} = StatifierOracle.init(xml)
     {:ok, sc1} = StatifierOracle.step(sc0, "shared")
     assert StatifierOracle.active_leaves(sc1) == MapSet.new(["R1_b", "R2_b"])
+    assert StatifierOracle.datamodel(sc1)["x"] == 1
+  end
+
+  test "Statifier 1.9 differential cross-check passes step-by-step (leaves + datamodel) on supported synthetic corpus models (T01..T04, T06, T08..T11)" do
+    synth_dir =
+      Path.expand(
+        "../../Joao_Nasa/continuacao/nfm2027/nfm2027_regular_r05/repro/ablation/synth/models",
+        __DIR__
+      )
+
+    supported =
+      for prefix <- ~w(T01 T02 T03 T04 T06 T08 T09 T10 T11) do
+        [path] = Path.wildcard(Path.join(synth_dir, "#{prefix}_*.scxml"))
+        path
+      end
+
+    for path <- supported do
+      xml = File.read!(path)
+      doc = Parser.parse(xml)
+      fsm = RSC.Compiler.compile(doc)
+      walks = RSC.Algorithms.generate_random_walks(fsm, 20, 25, 42)
+      {:ok, rep} = StatifierOracle.verify_traces(xml, doc, fsm, walks)
+      assert rep.divergences == 0, "#{Path.basename(path)} Statifier mismatches: #{inspect(rep.errors)}"
+      assert rep.steps == 500
+    end
   end
 
   test "T09 Clock vs ClockAlarm has zero tag clashes" do
