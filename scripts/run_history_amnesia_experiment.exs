@@ -698,6 +698,11 @@ rows =
             || raise("No JSON_SUMMARY from replay_usecases_scion.py for #{short}/#{var_label}")
 
           summary = Jason.decode!(String.replace_prefix(sum_line, "JSON_SUMMARY:", ""))
+
+          if var_label == "RSC" and summary["var_snap"] != 0 do
+            raise("#{short} RSC SCION replay expected var_snap == 0, got #{summary["var_snap"]}")
+          end
+
           {summary["failed"], summary["nonterm"]}
         else
           {nil, nil}

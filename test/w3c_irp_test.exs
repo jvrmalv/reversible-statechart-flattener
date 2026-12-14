@@ -2,6 +2,7 @@ defmodule RSC.W3CIrpTest do
   use ExUnit.Case, async: true
 
   alias RSC.{Algorithms, Compiler, Interpreter, Parser, UseCaseTranslator, Verifier}
+  alias RSC.Algorithms.{Step, Trace}
   alias RSC.Compiler.Options
 
   @fixtures_dir Path.expand("fixtures/w3c_irp", __DIR__)
@@ -40,37 +41,63 @@ defmodule RSC.W3CIrpTest do
       assert {dangling, nulls, nondet, unreachable} == {0, 0, 0, 0}
       assert is_list(fsm["schema"]["initial_raised"])
 
-      # 1. Layer-1 BFS reachability to <final id="pass">
-      pass_trace = Algorithms.bfs_shortest_path(fsm, fn s -> "pass" in s["config"] end)
-      assert pass_trace != nil, "#{tid} could not reach <final id=\"pass\"> in flat FSM"
+      # 1. Deterministic Layer-1 queue-faithful execution: must reach <final id="pass"> and NEVER visit "fail"
+      smap = Algorithms.index_fsm(fsm)
+      {:ok, q1, steps1, vis1} = run_l1_macro(smap, fsm["initial"], fsm["schema"]["initial_raised"])
 
-      # 2. Replay concrete pass trace on RSC.Interpreter via UseCaseTranslator
-      uc = UseCaseTranslator.translate_trace(fsm, pass_trace)
+      {final_q, det_steps, all_vis} =
+        if "pass" in smap[q1]["config"] do
+          {q1, steps1, vis1}
+        else
+          # Fire unique scheduled timer transition if waiting on timeout (e.g. test409)
+          case Enum.filter(smap[q1]["transitions"], &(&1["kind"] == "timer")) do
+            [t_tm] ->
+              tm_step = to_alg_step(q1, t_tm)
+              {:ok, q2, steps2, vis2} = run_l1_macro(smap, t_tm["target"], t_tm["raised"] || [])
+              {q2, steps1 ++ [tm_step | steps2], vis1 ++ vis2}
+
+            other ->
+              flunk("#{tid} expected single timer transition at #{q1}, got #{inspect(Enum.map(other, & &1["input"]))}")
+          end
+        end
+
+      assert "pass" in smap[final_q]["config"],
+             "#{tid} deterministic Layer-1 run ended in #{inspect(smap[final_q]["config"])} instead of pass"
+
+      refute Enum.any?(all_vis, fn sid -> "fail" in smap[sid]["config"] end),
+             "#{tid} deterministic Layer-1 run visited <final id=\"fail\">!"
+
+      # 2. Replay deterministic trace on RSC.Interpreter via UseCaseTranslator
+      det_trace = %Trace{name: "#{tid}_deterministic", initial: fsm["initial"], steps: det_steps}
+      uc = UseCaseTranslator.translate_trace(fsm, det_trace)
       assert {:ok, rep} = UseCaseTranslator.replay_on_scxml(uc, doc, fsm)
       assert "pass" in rep.final_config, "#{tid} replay did not end in pass: #{inspect(rep.final_config)}"
+      refute "fail" in rep.final_config
 
-      # 3. Queue-faithful Interpreter initial macrostep closure (plus timer step if needed)
-      interp_closed = drain_interp_auto(Interpreter.new(doc), 60)
+      # 3. Queue-faithful Interpreter closure (must reach pass and never enter fail)
+      {interp_closed, saw_fail1?} = drain_interp_auto(Interpreter.new(doc), 60, false)
       leaves = Interpreter.active_local_leaves(interp_closed)
 
-      final_leaves =
+      {final_leaves, saw_fail?} =
         if "pass" in leaves do
-          leaves
+          {leaves, saw_fail1?}
         else
-          # Fire scheduled timer event if waiting on timeout (e.g. test409)
           case Map.values(interp_closed.active_timers) do
             [%{event: tev} | _] ->
               {:ok, _r, it2} = Interpreter.fire_timer(interp_closed, tev)
-              it3 = drain_interp_auto(it2, 60)
-              Interpreter.active_local_leaves(it3)
+              saw_tm_fail? = saw_fail1? or "fail" in Interpreter.active_local_leaves(it2)
+              {it3, saw_fail2?} = drain_interp_auto(it2, 60, saw_tm_fail?)
+              {Interpreter.active_local_leaves(it3), saw_fail2?}
 
             [] ->
-              leaves
+              {leaves, saw_fail1?}
           end
         end
 
       assert "pass" in final_leaves,
              "#{tid} queue-faithful Interpreter ended in #{inspect(final_leaves)} instead of pass"
+
+      refute saw_fail?, "#{tid} queue-faithful Interpreter visited <final id=\"fail\">!"
     end
   end
 
@@ -109,16 +136,68 @@ defmodule RSC.W3CIrpTest do
     # Interpreter queue-faithful closure also gets exactly one done.state.p0 and reaches done_state
     interp = Interpreter.new(doc)
     assert Enum.count(interp.internal_queue, &(&1 == "done.state.p0")) == 1
-    interp2 = drain_interp_auto(interp, 20)
+    {interp2, _saw_fail} = drain_interp_auto(interp, 20, false)
     assert Interpreter.active_local_leaves(interp2) == ["done_state"]
   end
 
-  defp drain_interp_auto(interp, 0), do: interp
+  defp to_alg_step(sid, tr) do
+    %Step{
+      source: sid,
+      input: tr["input"],
+      target: tr["target"],
+      kind: tr["kind"],
+      output: tr["output"] || [],
+      meta: Map.drop(tr, ["input", "target", "kind", "output"])
+    }
+  end
 
-  defp drain_interp_auto(interp, left) do
+  defp run_l1_macro(smap, start_sid, initial_raised) do
+    do_l1_macro(smap, start_sid, initial_raised || [], [], [start_sid], 60)
+  end
+
+  defp do_l1_macro(_smap, sid, _q, rev_steps, vis, 0),
+    do: {:loop, sid, Enum.reverse(rev_steps), vis}
+
+  defp do_l1_macro(smap, sid, q, rev_steps, vis, left) do
+    trs = Map.fetch!(smap, sid)["transitions"]
+
+    case Enum.find(trs, &(&1["kind"] == "eventless")) do
+      nil ->
+        case q do
+          [] ->
+            {:ok, sid, Enum.reverse(rev_steps), vis}
+
+          [ev | rest] ->
+            case Enum.find(trs, &(&1["kind"] == "internal" and &1["input"] == ev)) do
+              nil ->
+                do_l1_macro(smap, sid, rest, rev_steps, vis, left - 1)
+
+              tr ->
+                st = to_alg_step(sid, tr)
+                tgt = tr["target"]
+                do_l1_macro(smap, tgt, rest ++ (tr["raised"] || []), [st | rev_steps], [tgt | vis], left - 1)
+            end
+        end
+
+      tr ->
+        st = to_alg_step(sid, tr)
+        tgt = tr["target"]
+        do_l1_macro(smap, tgt, q ++ (tr["raised"] || []), [st | rev_steps], [tgt | vis], left - 1)
+    end
+  end
+
+  defp drain_interp_auto(interp, 0, saw_fail?), do: {interp, saw_fail?}
+
+  defp drain_interp_auto(interp, left, saw_fail?) do
+    saw_now? = saw_fail? or "fail" in Interpreter.active_local_leaves(interp)
+
     case Interpreter.step_auto(interp) do
-      :no_transition -> interp
-      {:ok, _res, interp2} -> drain_interp_auto(interp2, left - 1)
+      :no_transition ->
+        {interp, saw_now?}
+
+      {:ok, _res, interp2} ->
+        saw2? = saw_now? or "fail" in Interpreter.active_local_leaves(interp2)
+        drain_interp_auto(interp2, left - 1, saw2?)
     end
   end
 end

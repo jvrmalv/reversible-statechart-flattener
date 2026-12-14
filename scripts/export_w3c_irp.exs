@@ -1,4 +1,5 @@
 alias RSC.{Algorithms, Compiler, Interpreter, Parser, UseCaseTranslator, Verifier}
+alias RSC.Algorithms.{Step, Trace}
 alias RSC.Compiler.Options
 
 repo_root = "/home/jvrmalv/code/artigo_3"
@@ -33,15 +34,65 @@ provenance_header = """
 
 sha256_hex = fn bin -> :crypto.hash(:sha256, bin) |> Base.encode16(case: :lower) end
 
+to_alg_step = fn sid, tr ->
+  %Step{
+    source: sid,
+    input: tr["input"],
+    target: tr["target"],
+    kind: tr["kind"],
+    output: tr["output"] || [],
+    meta: Map.drop(tr, ["input", "target", "kind", "output"])
+  }
+end
+
+run_l1_macro = fn smap, start_sid, initial_raised ->
+  Stream.iterate(0, &(&1 + 1))
+  |> Enum.reduce_while({start_sid, initial_raised || [], [], [start_sid]}, fn idx, {sid, q, rev_steps, vis} ->
+    if idx >= 60 do
+      {:halt, {:loop, sid, Enum.reverse(rev_steps), vis}}
+    else
+      trs = Map.fetch!(smap, sid)["transitions"]
+
+      case Enum.find(trs, &(&1["kind"] == "eventless")) do
+        nil ->
+          case q do
+            [] ->
+              {:halt, {:ok, sid, Enum.reverse(rev_steps), vis}}
+
+            [ev | rest] ->
+              case Enum.find(trs, &(&1["kind"] == "internal" and &1["input"] == ev)) do
+                nil ->
+                  {:cont, {sid, rest, rev_steps, vis}}
+
+                tr ->
+                  st = to_alg_step.(sid, tr)
+                  tgt = tr["target"]
+                  {:cont, {tgt, rest ++ (tr["raised"] || []), [st | rev_steps], [tgt | vis]}}
+              end
+          end
+
+        tr ->
+          st = to_alg_step.(sid, tr)
+          tgt = tr["target"]
+          {:cont, {tgt, q ++ (tr["raised"] || []), [st | rev_steps], [tgt | vis]}}
+      end
+    end
+  end)
+end
+
 drain_interp_auto = fn interp, max_steps ->
   Stream.iterate(0, &(&1 + 1))
-  |> Enum.reduce_while(interp, fn step_idx, cur ->
+  |> Enum.reduce_while({interp, "fail" in Interpreter.active_local_leaves(interp)}, fn step_idx, {cur, saw_fail?} ->
     if step_idx >= max_steps do
-      {:halt, cur}
+      {:halt, {cur, saw_fail?}}
     else
       case Interpreter.step_auto(cur) do
-        :no_transition -> {:halt, cur}
-        {:ok, _res, cur2} -> {:cont, cur2}
+        :no_transition ->
+          {:halt, {cur, saw_fail?}}
+
+        {:ok, _res, cur2} ->
+          saw2? = saw_fail? or "fail" in Interpreter.active_local_leaves(cur2)
+          {:cont, {cur2, saw2?}}
       end
     end
   end)
@@ -70,37 +121,61 @@ records =
       raise "W3C IRP #{tid} well-formedness failed: #{inspect(wf_errs)}"
     end
 
-    pass_trace =
-      Algorithms.bfs_shortest_path(fsm, fn s -> "pass" in s["config"] end) ||
-        raise("W3C IRP #{tid} could not reach <final id=\"pass\"> in flat FSM")
+    smap = Algorithms.index_fsm(fsm)
+    {:ok, q1, steps1, vis1} = run_l1_macro.(smap, fsm["initial"], fsm["schema"]["initial_raised"])
 
-    uc = UseCaseTranslator.translate_trace(fsm, pass_trace)
+    {final_q, det_steps, all_vis} =
+      if "pass" in smap[q1]["config"] do
+        {q1, steps1, vis1}
+      else
+        case Enum.filter(smap[q1]["transitions"], &(&1["kind"] == "timer")) do
+          [t_tm] ->
+            tm_step = to_alg_step.(q1, t_tm)
+            {:ok, q2, steps2, vis2} = run_l1_macro.(smap, t_tm["target"], t_tm["raised"] || [])
+            {q2, steps1 ++ [tm_step | steps2], vis1 ++ vis2}
+
+          other ->
+            raise "W3C IRP #{tid} expected unique timer transition at #{q1}, got #{inspect(Enum.map(other, & &1["input"]))}"
+        end
+      end
+
+    unless "pass" in smap[final_q]["config"] do
+      raise "W3C IRP #{tid} deterministic Layer-1 run ended in #{inspect(smap[final_q]["config"])}"
+    end
+
+    if Enum.any?(all_vis, fn sid -> "fail" in smap[sid]["config"] end) do
+      raise "W3C IRP #{tid} deterministic Layer-1 run visited <final id=\"fail\">!"
+    end
+
+    det_trace = %Trace{name: "#{tid}_deterministic", initial: fsm["initial"], steps: det_steps}
+    uc = UseCaseTranslator.translate_trace(fsm, det_trace)
     {:ok, rep} = UseCaseTranslator.replay_on_scxml(uc, doc, fsm)
 
-    unless "pass" in rep.final_config do
+    unless "pass" in rep.final_config and "fail" not in rep.final_config do
       raise "W3C IRP #{tid} replay ended in #{inspect(rep.final_config)}"
     end
 
-    interp_closed = drain_interp_auto.(Interpreter.new(doc), 60)
+    {interp_closed, saw_fail1?} = drain_interp_auto.(Interpreter.new(doc), 60)
     leaves = Interpreter.active_local_leaves(interp_closed)
 
-    final_leaves =
+    {final_leaves, saw_fail?} =
       if "pass" in leaves do
-        leaves
+        {leaves, saw_fail1?}
       else
         case Map.values(interp_closed.active_timers) do
           [%{event: tev} | _] ->
             {:ok, _r, it2} = Interpreter.fire_timer(interp_closed, tev)
-            it3 = drain_interp_auto.(it2, 60)
-            Interpreter.active_local_leaves(it3)
+            saw_tm_fail? = saw_fail1? or "fail" in Interpreter.active_local_leaves(it2)
+            {it3, saw_fail2?} = drain_interp_auto.(it2, 60)
+            {Interpreter.active_local_leaves(it3), saw_tm_fail? or saw_fail2?}
 
           [] ->
-            leaves
+            {leaves, saw_fail1?}
         end
       end
 
-    unless "pass" in final_leaves do
-      raise "W3C IRP #{tid} queue-faithful Interpreter ended in #{inspect(final_leaves)}"
+    unless "pass" in final_leaves and not saw_fail? do
+      raise "W3C IRP #{tid} queue-faithful Interpreter ended in #{inspect(final_leaves)} (saw_fail=#{saw_fail?})"
     end
 
     fsm_json = Jason.encode!(fsm)
