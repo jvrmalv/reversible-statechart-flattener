@@ -31,7 +31,7 @@ provenance_header = """
 """
 
 # Deterministic macrostep closure matching SCION 4.3.28 macrostep boundaries
-close_macro = fn smap, start_sid, initial_raised ->
+close_macro_fn = fn smap, start_sid, initial_raised, allow_cycle_tick ->
   Stream.iterate(0, &(&1 + 1))
   |> Enum.reduce_while({start_sid, initial_raised || [], [], 0}, fn _, {sid, q, steps, cnt} ->
     if cnt >= 60 do
@@ -73,7 +73,7 @@ close_macro = fn smap, start_sid, initial_raised ->
               {:cont, {t_int["target"], rest ++ (t_int["raised"] || []), steps ++ [st], cnt + 1}}
           end
 
-        true ->
+        allow_cycle_tick ->
           t_tick = Enum.find(trs, &(&1["kind"] == "cycle_tick"))
 
           if t_tick != nil and ((t_tick["raised"] || []) != [] or t_tick["target"] != sid) do
@@ -90,9 +90,153 @@ close_macro = fn smap, start_sid, initial_raised ->
           else
             {:halt, {:ok, sid, steps}}
           end
+
+        true ->
+          {:halt, {:ok, sid, steps}}
       end
     end
   end)
+end
+
+close_macro = fn smap, start_sid, initial_raised ->
+  close_macro_fn.(smap, start_sid, initial_raised, true)
+end
+
+close_macro_gated = fn smap, start_sid, initial_raised ->
+  close_macro_fn.(smap, start_sid, initial_raised, false)
+end
+
+defmodule M8Macro do
+  alias RSC.Algorithms.{Step, Trace}
+
+  def cands(smap, sid) do
+    Enum.filter(
+      Map.fetch!(smap, sid)["transitions"],
+      &(&1["kind"] in ["external", "timer", "data_advance"])
+    )
+  end
+
+  def step_macro(smap, sid, t, close_fn) do
+    first_st = %Step{
+      source: sid,
+      input: t["input"],
+      target: t["target"],
+      kind: t["kind"],
+      output: t["output"] || [],
+      meta: Map.drop(t, ["input", "target", "kind", "output"])
+    }
+
+    {:ok, tgt_q, tail_steps} = close_fn.(smap, t["target"], t["raised"])
+    {tgt_q, [first_st | tail_steps]}
+  end
+
+  def generate_cov(smap, fsm_init, init_q, init_steps, max_traces, close_fn) do
+    cov_loop(:queue.from_list([{init_q, []}]), MapSet.new([init_q]), MapSet.new(), [], 0, smap, fsm_init, init_steps, max_traces, close_fn)
+  end
+
+  defp cov_loop(_q, _vis, _cov_edges, traces, _idx, _smap, _fsm_init, _init_steps, max_traces, _close_fn)
+       when length(traces) >= max_traces do
+    Enum.reverse(traces)
+  end
+
+  defp cov_loop(q, vis, cov_edges, traces, idx, smap, fsm_init, init_steps, max_traces, close_fn) do
+    case :queue.out(q) do
+      {:empty, _} ->
+        Enum.reverse(traces)
+
+      {{:value, {sid, rev_chunks}}, rq} ->
+        {nq, nvis, ncov, ntr, nidx} =
+          Enum.reduce_while(cands(smap, sid), {rq, vis, cov_edges, traces, idx}, fn t, {qa, va, ca, ta, ia} ->
+            if length(ta) >= max_traces do
+              {:halt, {qa, va, ca, ta, ia}}
+            else
+              {tgt_q, msteps} = step_macro(smap, sid, t, close_fn)
+              edge = {sid, t["input"]}
+
+              {qa2, va2} =
+                if MapSet.member?(va, tgt_q),
+                  do: {qa, va},
+                  else: {:queue.in({tgt_q, [msteps | rev_chunks]}, qa), MapSet.put(va, tgt_q)}
+
+              if MapSet.member?(ca, edge) do
+                {:cont, {qa2, va2, ca, ta, ia}}
+              else
+                full_steps = init_steps ++ Enum.concat(Enum.reverse([msteps | rev_chunks]))
+                tr = %Trace{name: "cov_#{ia}", initial: fsm_init, steps: full_steps}
+                {:cont, {qa2, va2, MapSet.put(ca, edge), [tr | ta], ia + 1}}
+              end
+            end
+          end)
+
+        cov_loop(nq, nvis, ncov, ntr, nidx, smap, fsm_init, init_steps, max_traces, close_fn)
+    end
+  end
+
+  def generate_walks(smap, fsm_init, init_q, init_steps, n_walks, walk_len, seed, close_fn) do
+    :rand.seed(:exsss, {seed, seed * 31 + 7, seed * 97 + 13})
+
+    for w <- 0..(n_walks - 1) do
+      steps = do_walk(walk_len, init_q, [], smap, close_fn)
+      %Trace{name: "walk_s#{seed}_#{w}", initial: fsm_init, steps: init_steps ++ steps}
+    end
+  end
+
+  defp do_walk(0, _sid, rev_chunks, _smap, _close_fn),
+    do: rev_chunks |> Enum.reverse() |> Enum.concat()
+
+  defp do_walk(left, sid, rev_chunks, smap, close_fn) do
+    case cands(smap, sid) do
+      [] ->
+        rev_chunks |> Enum.reverse() |> Enum.concat()
+
+      list ->
+        t = Enum.at(list, :rand.uniform(length(list)) - 1)
+        {tgt_q, msteps} = step_macro(smap, sid, t, close_fn)
+        do_walk(left - 1, tgt_q, [msteps | rev_chunks], smap, close_fn)
+    end
+  end
+
+  def bfs_waypoints(smap, fsm_init, init_q, init_steps, name, waypoints, close_fn) do
+    res =
+      Enum.reduce_while(waypoints, {init_q, init_steps}, fn pred, {cur_sid, acc_steps} ->
+        if pred.(Map.fetch!(smap, cur_sid)) do
+          {:cont, {cur_sid, acc_steps}}
+        else
+          case bfs_pred(:queue.from_list([{cur_sid, []}]), MapSet.new([cur_sid]), pred, smap, close_fn) do
+            {:ok, next_sid, seg_steps} -> {:cont, {next_sid, acc_steps ++ seg_steps}}
+            :not_found -> {:halt, nil}
+          end
+        end
+      end)
+
+    case res do
+      nil -> nil
+      {_final_q, all_steps} -> %Trace{name: name, initial: fsm_init, steps: all_steps}
+    end
+  end
+
+  defp bfs_pred(q, vis, pred, smap, close_fn) do
+    case :queue.out(q) do
+      {:empty, _} ->
+        :not_found
+
+      {{:value, {sid, rev_chunks}}, rq} ->
+        if pred.(Map.fetch!(smap, sid)) do
+          {:ok, sid, rev_chunks |> Enum.reverse() |> Enum.concat()}
+        else
+          {nq, nvis} =
+            Enum.reduce(cands(smap, sid), {rq, vis}, fn t, {qa, va} ->
+              {tgt_q, msteps} = step_macro(smap, sid, t, close_fn)
+
+              if MapSet.member?(va, tgt_q),
+                do: {qa, va},
+                else: {:queue.in({tgt_q, [msteps | rev_chunks]}, qa), MapSet.put(va, tgt_q)}
+            end)
+
+          bfs_pred(nq, nvis, pred, smap, close_fn)
+        end
+    end
+  end
 end
 
 to_macro_fsm = fn fsm ->
@@ -485,12 +629,17 @@ rows =
           {cov, walks, scens}
         else
           smap = Algorithms.index_fsm(fsm)
-          cov = Algorithms.generate_transition_coverage(fsm, max_cov)
-          walks = Enum.flat_map(seeds, &Algorithms.generate_random_walks(fsm, 60, 35, &1))
+          {:ok, init_q, init_steps} = close_macro_gated.(smap, fsm["initial"], fsm["schema"]["initial_raised"])
+          cov = M8Macro.generate_cov(smap, fsm["initial"], init_q, init_steps, max_cov, close_macro_gated)
+
+          walks =
+            Enum.flat_map(seeds, fn sd ->
+              M8Macro.generate_walks(smap, fsm["initial"], init_q, init_steps, 60, 35, sd, close_macro_gated)
+            end)
 
           scens =
             for {sname, wps} <- scenario_waypoints[short],
-                tr = Algorithms.bfs_waypoints(fsm, sname, wps, smap: smap),
+                tr = M8Macro.bfs_waypoints(smap, fsm["initial"], init_q, init_steps, sname, wps, close_macro_gated),
                 tr != nil do
               tr
             end
