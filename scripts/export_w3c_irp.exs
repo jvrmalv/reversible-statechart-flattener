@@ -1,0 +1,233 @@
+alias RSC.{Algorithms, Compiler, Interpreter, Parser, UseCaseTranslator, Verifier}
+alias RSC.Compiler.Options
+
+repo_root = "/home/jvrmalv/code/artigo_3"
+rsc_root = Path.join(repo_root, "reversible_statechart_compiler")
+repro_dir = Path.join(repo_root, "Joao_Nasa/continuacao/nfm2027/nfm2027_regular_r05/repro")
+fixtures_dir = Path.join(rsc_root, "test/fixtures/w3c_irp")
+manifest_path = Path.join(fixtures_dir, "manifest_subset.json")
+scion_driver = Path.join(repro_dir, "diff/differential_rsc_scion.py")
+scion_dir = Path.join(repo_root, "Joao_Nasa/continuacao/ambiente_execucao/oracle")
+node_bin = "/home/jvrmalv/.local/share/mise/installs/node/25.2.1/bin/node"
+
+seeds = [42, 101, 202, 303, 404]
+seeds_csv = Enum.join(seeds, ",")
+
+{git_hash_raw, 0} = System.cmd("git", ["-C", rsc_root, "rev-parse", "--short", "HEAD"])
+{git_status_raw, 0} = System.cmd("git", ["-C", rsc_root, "status", "--porcelain"])
+git_hash = String.trim(git_hash_raw)
+git_dirty = if String.trim(git_status_raw) == "", do: "clean", else: "dirty"
+
+if git_dirty != "clean" and System.get_env("ALLOW_DIRTY") != "1" do
+  raise "Refusing to export W3C IRP metrics from a dirty git working tree (#{git_hash}). Commit changes first or set ALLOW_DIRTY=1."
+end
+
+statifier_vsn = Application.spec(:statifier, :vsn) |> to_string()
+
+provenance_header = """
+# rsc_commit: #{git_hash} (#{git_dirty})
+# seeds: #{seeds_csv}
+# runtime: Elixir #{System.version()} / OTP #{System.otp_release()}, Statifier #{statifier_vsn}, SCION 4.3.28
+# provenance: regenerated (scripts/export_w3c_irp.exs)
+"""
+
+sha256_hex = fn bin -> :crypto.hash(:sha256, bin) |> Base.encode16(case: :lower) end
+
+drain_interp_auto = fn interp, max_steps ->
+  Stream.iterate(0, &(&1 + 1))
+  |> Enum.reduce_while(interp, fn step_idx, cur ->
+    if step_idx >= max_steps do
+      {:halt, cur}
+    else
+      case Interpreter.step_auto(cur) do
+        :no_transition -> {:halt, cur}
+        {:ok, _res, cur2} -> {:cont, cur2}
+      end
+    end
+  end)
+end
+
+tmp_dir = Path.join(System.tmp_dir!(), "rsc_w3c_irp_export")
+File.mkdir_p!(tmp_dir)
+
+manifest = File.read!(manifest_path) |> Jason.decode!()
+included = manifest["included"]
+
+IO.puts("=== Exporting W3C SCXML IRP Subset (#{length(included)} tests, commit #{git_hash} #{git_dirty}) ===")
+
+records =
+  Enum.map(included, fn entry ->
+    tid = entry["test_id"]
+    cat = entry["category"]
+    cat_label = entry["category_label"]
+    scxml_path = Path.join(fixtures_dir, entry["scxml_file"])
+    xml = File.read!(scxml_path)
+    doc = Parser.parse(xml)
+    fsm = Compiler.compile(doc, %Options{include_ir_schema: false})
+    {dangling, nulls, nondet, unreachable, wf_errs} = Verifier.check_fsm_well_formed(fsm)
+
+    if wf_errs != [] or {dangling, nulls, nondet, unreachable} != {0, 0, 0, 0} do
+      raise "W3C IRP #{tid} well-formedness failed: #{inspect(wf_errs)}"
+    end
+
+    pass_trace =
+      Algorithms.bfs_shortest_path(fsm, fn s -> "pass" in s["config"] end) ||
+        raise("W3C IRP #{tid} could not reach <final id=\"pass\"> in flat FSM")
+
+    uc = UseCaseTranslator.translate_trace(fsm, pass_trace)
+    {:ok, rep} = UseCaseTranslator.replay_on_scxml(uc, doc, fsm)
+
+    unless "pass" in rep.final_config do
+      raise "W3C IRP #{tid} replay ended in #{inspect(rep.final_config)}"
+    end
+
+    interp_closed = drain_interp_auto.(Interpreter.new(doc), 60)
+    leaves = Interpreter.active_local_leaves(interp_closed)
+
+    final_leaves =
+      if "pass" in leaves do
+        leaves
+      else
+        case Map.values(interp_closed.active_timers) do
+          [%{event: tev} | _] ->
+            {:ok, _r, it2} = Interpreter.fire_timer(interp_closed, tev)
+            it3 = drain_interp_auto.(it2, 60)
+            Interpreter.active_local_leaves(it3)
+
+          [] ->
+            leaves
+        end
+      end
+
+    unless "pass" in final_leaves do
+      raise "W3C IRP #{tid} queue-faithful Interpreter ended in #{inspect(final_leaves)}"
+    end
+
+    fsm_json = Jason.encode!(fsm)
+    fsm_path = Path.join(tmp_dir, "#{tid}.json")
+    File.write!(fsm_path, fsm_json)
+
+    {out, 0} =
+      System.cmd(
+        "python3",
+        [
+          "-I",
+          "-B",
+          scion_driver,
+          "--fsm",
+          fsm_path,
+          "--scxml",
+          scxml_path,
+          "--model",
+          tid,
+          "--node-bin",
+          node_bin,
+          "--bfs",
+          "--walks",
+          "10",
+          "--len",
+          "20",
+          "--seeds",
+          seeds_csv
+        ],
+        env: [{"SCION_DIR", scion_dir}]
+      )
+
+    sum_line =
+      out
+      |> String.split("\n")
+      |> Enum.find(&String.starts_with?(&1, "JSON_SUMMARY:")) ||
+        raise("No JSON_SUMMARY from SCION for #{tid}:\n#{out}")
+
+    sc = Jason.decode!(String.replace_prefix(sum_line, "JSON_SUMMARY:", ""))
+
+    if sc["div"] != 0 or sc["inconclusive"] != 0 do
+      raise "W3C IRP #{tid} SCION divergence: #{inspect(sc["mismatches"])}"
+    end
+
+    flat_s = length(fsm["states"])
+    flat_t = Enum.reduce(fsm["states"], 0, &(&2 + length(&1["transitions"])))
+
+    %{
+      short: tid,
+      category: cat,
+      category_label: cat_label,
+      flat_s: flat_s,
+      flat_t: flat_t,
+      scion_cmp: sc["cmp"],
+      scion_div: sc["div"],
+      int_steps: rep.steps_executed,
+      int_div: 0,
+      outcome: "pass",
+      sha256_scxml: sha256_hex.(xml),
+      sha256_fsm: sha256_hex.(fsm_json)
+    }
+  end)
+
+File.rm_rf!(tmp_dir)
+
+irp_header = "short\tcategory\tflat_S\tflat_T\tscion_cmp\tscion_div\tint_steps\tint_div\toutcome\tsha256_scxml\tsha256_fsm"
+
+irp_rows =
+  Enum.map(records, fn r ->
+    [
+      r.short,
+      r.category,
+      r.flat_s,
+      r.flat_t,
+      r.scion_cmp,
+      r.scion_div,
+      r.int_steps,
+      r.int_div,
+      r.outcome,
+      r.sha256_scxml,
+      r.sha256_fsm
+    ]
+    |> Enum.join("\t")
+  end)
+
+File.write!(
+  Path.join(repro_dir, "w3c_irp_rsc.tsv"),
+  provenance_header <> Enum.join([irp_header | irp_rows], "\n") <> "\n"
+)
+
+cat_order = [
+  {"hierarchy", "Hierarchy & Initial"},
+  {"final", "Final & Done"},
+  {"onentry_onexit", "Entry & Exit"},
+  {"history", "History"},
+  {"lcca_transitions", "LCCA & Transitions"},
+  {"exec_content", "Executable Content"},
+  {"datamodel", "Datamodel & In()"}
+]
+
+by_cat = Enum.group_by(records, & &1.category)
+sum_header = "short\tcategory\ttests\tpassed\tavg_S\tavg_T\tscion_cmp\tscion_div"
+
+sum_rows =
+  Enum.map(cat_order, fn {cat_key, cat_label} ->
+    items = Map.fetch!(by_cat, cat_key)
+    n = length(items)
+    passed = Enum.count(items, &(&1.outcome == "pass"))
+    avg_s = Float.round(Enum.sum(Enum.map(items, & &1.flat_s)) / n, 1)
+    avg_t = Float.round(Enum.sum(Enum.map(items, & &1.flat_t)) / n, 1)
+    sc_cmp = Enum.sum(Enum.map(items, & &1.scion_cmp))
+    sc_div = Enum.sum(Enum.map(items, & &1.scion_div))
+    [cat_key, cat_label, n, passed, avg_s, avg_t, sc_cmp, sc_div] |> Enum.join("\t")
+  end)
+
+tot_n = length(records)
+tot_pass = Enum.count(records, &(&1.outcome == "pass"))
+tot_avg_s = Float.round(Enum.sum(Enum.map(records, & &1.flat_s)) / tot_n, 1)
+tot_avg_t = Float.round(Enum.sum(Enum.map(records, & &1.flat_t)) / tot_n, 1)
+tot_sc_cmp = Enum.sum(Enum.map(records, & &1.scion_cmp))
+tot_sc_div = Enum.sum(Enum.map(records, & &1.scion_div))
+
+tot_row = ["Total", "Total", tot_n, tot_pass, tot_avg_s, tot_avg_t, tot_sc_cmp, tot_sc_div] |> Enum.join("\t")
+
+File.write!(
+  Path.join(repro_dir, "w3c_irp_summary_rsc.tsv"),
+  provenance_header <> Enum.join([sum_header | sum_rows ++ [tot_row]], "\n") <> "\n"
+)
+
+IO.puts("=== W3C IRP exported: #{tot_pass}/#{tot_n} passed, scion_cmp=#{tot_sc_cmp}, scion_div=#{tot_sc_div} ===")

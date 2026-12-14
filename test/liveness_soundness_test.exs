@@ -793,6 +793,24 @@ defmodule RSC.LivenessSoundnessTest do
     end
   end
 
+  test "Compiler.count_states/2 matches Compiler.compile/2 exactly and enforces max_states" do
+    models = [
+      Path.join(@repo_root, "statechart_flattener/lib/original_scxml/_04_LightAndMotionSensingLightSwitch.scxml"),
+      Path.join(@repo_root, "statechart_flattener/lib/original_scxml/_05_PresenceSimulationLightSwitch.scxml"),
+      Path.join(@repo_root, "statechart_flattener/statechart_with_integrations/TrafficLightCtrl.scxml")
+    ]
+
+    for path <- models, use_liv <- [true, false] do
+      doc = Parser.parse_file(path)
+      opts = %Options{use_liveness: use_liv, include_ir_schema: false}
+      fsm = Compiler.compile(doc, opts)
+      assert {:ok, length(fsm["states"])} == Compiler.count_states(doc, opts)
+    end
+
+    doc_m4 = Parser.parse_file(hd(models))
+    assert {:limit_exceeded, 10} == Compiler.count_states(doc_m4, %Options{max_states: 10})
+  end
+
   defp encode_val(true), do: "true"
   defp encode_val(false), do: "false"
   defp encode_val(v) when is_binary(v), do: "'#{v}'"

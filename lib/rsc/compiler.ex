@@ -23,7 +23,7 @@ defmodule RSC.Compiler do
               use_liveness: true,
               use_data_liveness: true,
               include_ir_schema: true,
-              max_states: 200_000
+              max_states: 1_000_000
 
     @type t :: %__MODULE__{
             domain_overrides: map(),
@@ -49,6 +49,52 @@ defmodule RSC.Compiler do
   end
 
   def compile(%Doc{} = doc, %Options{} = opts) do
+    {:ok, final_st, init_id, init_eff, dm, all_histories} = run_bfs(doc, opts, false)
+    sorted_states = Enum.sort_by(final_st.states_out, & &1["state"])
+
+    schema =
+      build_schema(doc, dm, all_histories, opts)
+      |> Map.put("initial_raised", init_eff.raised_events)
+      |> Map.put("reachability_stats", %{
+        "reachable_states" => length(sorted_states),
+        "total_transitions" => Enum.reduce(sorted_states, 0, &(&2 + length(&1["transitions"]))),
+        "unique_configs" => sorted_states |> Enum.map(& &1["config"]) |> Enum.uniq() |> length(),
+        "witnessed_source_transitions" => MapSet.size(final_st.witnessed_transitions),
+        "total_source_transitions" => map_size(doc.transitions)
+      })
+
+    %{
+      "format" => "rct-fsm-v1",
+      "initial" => init_id,
+      "alphabet" => final_st.alphabet |> MapSet.to_list() |> Enum.sort(),
+      "states" => sorted_states,
+      "schema" => schema
+    }
+  end
+
+  @doc """
+  Fast reachable-state counter using the exact same BFS semantics as `compile/2`,
+  omitting formatted state IDs, transition objects, and output JSON construction.
+  Returns `{:ok, state_count}` or `{:limit_exceeded, opts.max_states}`.
+  """
+  @spec count_states(String.t() | Doc.t(), Options.t()) ::
+          {:ok, non_neg_integer()} | {:limit_exceeded, pos_integer()}
+  def count_states(xml_text, opts \\ %Options{})
+
+  def count_states(xml_text, %Options{} = opts) when is_binary(xml_text) do
+    xml_text |> Parser.parse() |> count_states(opts)
+  end
+
+  def count_states(%Doc{} = doc, %Options{} = opts) do
+    try do
+      {:ok, final_st, _init_id, _init_eff, _dm, _all_histories} = run_bfs(doc, opts, true)
+      {:ok, map_size(final_st.visited)}
+    catch
+      {:limit_exceeded, cap} -> {:limit_exceeded, cap}
+    end
+  end
+
+  defp run_bfs(%Doc{} = doc, %Options{} = opts, count_only?) do
     dm = Domains.analyze(doc, opts.domain_overrides)
 
     {live_map, all_histories, live_data_map} =
@@ -139,7 +185,7 @@ defmodule RSC.Compiler do
     init_live_hist =
       project_live_history(%{}, live_keys_for(live_map, all_histories, all_histories_set, init_cfg))
     init_key = {init_cfg, init_guard_tuple, init_live_hist}
-    init_id = format_state_id(init_key)
+    init_id = if count_only?, do: true, else: format_state_id(init_key)
 
     display_unknowns = Map.new(dm.display_vars, &{&1, :unknown})
     has_unknown_conds =
@@ -164,6 +210,7 @@ defmodule RSC.Compiler do
       timer_events: timer_events,
       internal_raised: internal_raised,
       opts: opts,
+      count_only: count_only?,
       display_unknowns: display_unknowns,
       has_unknown_conds: has_unknown_conds,
       history_sensitive_tids: history_sensitive_tids,
@@ -181,26 +228,7 @@ defmodule RSC.Compiler do
     }
 
     final_st = bfs_loop(init_state, ctx)
-    sorted_states = Enum.sort_by(final_st.states_out, & &1["state"])
-
-    schema =
-      build_schema(doc, dm, all_histories, opts)
-      |> Map.put("initial_raised", init_eff.raised_events)
-      |> Map.put("reachability_stats", %{
-        "reachable_states" => length(sorted_states),
-        "total_transitions" => Enum.reduce(sorted_states, 0, &(&2 + length(&1["transitions"]))),
-        "unique_configs" => sorted_states |> Enum.map(& &1["config"]) |> Enum.uniq() |> length(),
-        "witnessed_source_transitions" => MapSet.size(final_st.witnessed_transitions),
-        "total_source_transitions" => map_size(doc.transitions)
-      })
-
-    %{
-      "format" => "rct-fsm-v1",
-      "initial" => init_id,
-      "alphabet" => final_st.alphabet |> MapSet.to_list() |> Enum.sort(),
-      "states" => sorted_states,
-      "schema" => schema
-    }
+    {:ok, final_st, init_id, init_eff, dm, all_histories}
   end
 
   defp bfs_loop(st, ctx) do
@@ -350,16 +378,20 @@ defmodule RSC.Compiler do
                   {dst_id, s_acc2} = ensure_state(dst_key, s_acc, ctx)
                   lbl = "time.advance.#{wv}"
 
-                  tr_obj = %{
-                    "input" => lbl,
-                    "kind" => "data_advance",
-                    "target" => dst_id,
-                    "output" => ["assign #{wv}=#{encode_val(next_val)}"],
-                    "fired" => [],
-                    "advance" => %{"var" => wv, "from" => cur_val, "to" => next_val}
-                  }
+                  if ctx.count_only do
+                    add_input_unique(lbl, {ta, si, s_acc2})
+                  else
+                    tr_obj = %{
+                      "input" => lbl,
+                      "kind" => "data_advance",
+                      "target" => dst_id,
+                      "output" => ["assign #{wv}=#{encode_val(next_val)}"],
+                      "fired" => [],
+                      "advance" => %{"var" => wv, "from" => cur_val, "to" => next_val}
+                    }
 
-                  add_tr_unique(tr_obj, {ta, si, %{s_acc2 | alphabet: MapSet.put(s_acc2.alphabet, lbl)}})
+                    add_tr_unique(tr_obj, {ta, si, %{s_acc2 | alphabet: MapSet.put(s_acc2.alphabet, lbl)}})
+                  end
                 end
               end
             end)
@@ -367,15 +399,22 @@ defmodule RSC.Compiler do
             {trs_acc, seen_inps, st}
           end
 
-        node_json = %{
-          "state" => cur_id,
-          "config" => cur_cfg,
-          "data" => Map.new(cur_guard_tuple),
-          "history" => Map.new(cur_live_hist),
-          "transitions" => trs_acc
-        }
+        st_next =
+          if ctx.count_only do
+            st
+          else
+            node_json = %{
+              "state" => cur_id,
+              "config" => cur_cfg,
+              "data" => Map.new(cur_guard_tuple),
+              "history" => Map.new(cur_live_hist),
+              "transitions" => trs_acc
+            }
 
-        bfs_loop(%{st | states_out: [node_json | st.states_out]}, ctx)
+            %{st | states_out: [node_json | st.states_out]}
+          end
+
+        bfs_loop(st_next, ctx)
     end
   end
 
@@ -577,18 +616,22 @@ defmodule RSC.Compiler do
       dst_key = {new_cfg, next_guard_tuple, new_live_hist}
       {dst_id, s_acc2} = ensure_state(dst_key, s_acc, ctx)
 
-      tr_obj =
-        %{
-          "input" => lbl,
-          "kind" => kind,
-          "target" => dst_id,
-          "output" => eff.emitted_outputs,
-          "fired" => fired_ids
-        }
-        |> maybe_put_map("raised", if(eff.raised_events != [], do: eff.raised_events, else: nil))
-        |> Map.merge(extra_meta)
+      if ctx.count_only do
+        add_input_unique(lbl, {ta, si, s_acc2})
+      else
+        tr_obj =
+          %{
+            "input" => lbl,
+            "kind" => kind,
+            "target" => dst_id,
+            "output" => eff.emitted_outputs,
+            "fired" => fired_ids
+          }
+          |> maybe_put_map("raised", if(eff.raised_events != [], do: eff.raised_events, else: nil))
+          |> Map.merge(extra_meta)
 
-      add_tr_unique(tr_obj, {ta, si, %{s_acc2 | alphabet: MapSet.put(s_acc2.alphabet, lbl)}})
+        add_tr_unique(tr_obj, {ta, si, %{s_acc2 | alphabet: MapSet.put(s_acc2.alphabet, lbl)}})
+      end
     end)
   end
 
@@ -649,15 +692,27 @@ defmodule RSC.Compiler do
         n = map_size(st.visited)
 
         if n >= ctx.opts.max_states do
-          raise "State space limit (#{ctx.opts.max_states}) exceeded while compiling #{inspect(ctx.doc.name)}"
+          if ctx.count_only do
+            throw({:limit_exceeded, ctx.opts.max_states})
+          else
+            raise "State space limit (#{ctx.opts.max_states}) exceeded while compiling #{inspect(ctx.doc.name)}"
+          end
         end
 
-        id = format_state_id(key)
+        id = if ctx.count_only, do: true, else: format_state_id(key)
         st2 = %{st | visited: Map.put(st.visited, key, id), queue: :queue.in(key, st.queue)}
         {id, st2}
 
       id ->
         {id, st}
+    end
+  end
+
+  defp add_input_unique(inp, {ta, si, st}) do
+    if MapSet.member?(si, inp) do
+      {ta, si, st}
+    else
+      {ta, MapSet.put(si, inp), st}
     end
   end
 

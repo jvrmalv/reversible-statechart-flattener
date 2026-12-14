@@ -6,28 +6,35 @@ rsc_root = Path.join(repo_root, "reversible_statechart_compiler")
 flattener_root = Path.join(repo_root, "statechart_flattener")
 repro_dir = Path.join(repo_root, "Joao_Nasa/continuacao/nfm2027/nfm2027_regular_r05/repro")
 synth_dir = Path.join(repro_dir, "ablation/synth/models")
-json_dir = Path.join(rsc_root, "benchmarks/outputs/fsm_json")
+json_dir = Path.join(System.tmp_dir!(), "rsc_export_fsm_json")
 scion_driver = Path.join(repro_dir, "diff/differential_rsc_scion.py")
 scion_dir = Path.join(repo_root, "Joao_Nasa/continuacao/ambiente_execucao/oracle")
 node_bin = "/home/jvrmalv/.local/share/mise/installs/node/25.2.1/bin/node"
 
 File.mkdir_p!(json_dir)
 
+seeds = [42, 101, 202, 303, 404]
+seeds_csv = Enum.join(seeds, ",")
+
 {git_hash_raw, 0} = System.cmd("git", ["-C", rsc_root, "rev-parse", "--short", "HEAD"])
 {git_status_raw, 0} = System.cmd("git", ["-C", rsc_root, "status", "--porcelain"])
 git_hash = String.trim(git_hash_raw)
 git_dirty = if String.trim(git_status_raw) == "", do: "clean", else: "dirty"
+if git_dirty != "clean" and System.get_env("ALLOW_DIRTY") != "1" do
+  raise "Refusing to export paper metrics from a dirty git working tree (#{git_hash}). Commit changes first or set ALLOW_DIRTY=1."
+end
 statifier_vsn = Application.spec(:statifier, :vsn) |> to_string()
 
 provenance_header = """
 # rsc_commit: #{git_hash} (#{git_dirty})
+# seeds: #{seeds_csv}
 # runtime: Elixir #{System.version()} / OTP #{System.otp_release()}, Statifier #{statifier_vsn}, SCION 4.3.28
 # provenance: regenerated (scripts/export_paper_metrics.exs)
 """
 
 sha256_hex = fn bin -> :crypto.hash(:sha256, bin) |> Base.encode16(case: :lower) end
 
-run_scion_diff = fn short, fsm_path, scxml_path ->
+run_scion_diff = fn short, fsm_path, scxml_path, extra_args ->
   {out, 0} =
     System.cmd(
       "python3",
@@ -48,9 +55,9 @@ run_scion_diff = fn short, fsm_path, scxml_path ->
         "60",
         "--len",
         "35",
-        "--seed",
-        "42"
-      ],
+        "--seeds",
+        seeds_csv
+      ] ++ extra_args,
       env: [{"SCION_DIR", scion_dir}]
     )
 
@@ -99,9 +106,7 @@ compiled =
     scxml_sha = sha256_hex.(xml)
 
     fsm_path = Path.join(json_dir, "#{short}.json")
-    if short != "M8" do
-      File.write!(fsm_path, fsm_json)
-    end
+    File.write!(fsm_path, fsm_json)
 
     dt = System.monotonic_time(:millisecond) - t0
     IO.puts("  #{short} OK in #{dt}ms: |Q|=#{length(fsm["states"])} configs=#{fsm["schema"]["reachability_stats"]["unique_configs"]} sha=#{String.slice(fsm_sha, 0, 12)}")
@@ -486,17 +491,16 @@ abl_rows =
     fp = reach_s * dom_prod
     f2_ratio = Float.round(fp / ours_s, 2)
 
-    max_cap = if sh == "M8", do: 200_000, else: 500_000
+    max_cap = if sh == "M8", do: 2_000_000, else: 1_000_000
 
     {f3p_s_str, f3p_ratio_str} =
-      try do
-        fsm_off = Compiler.compile(m.orig_doc, %Options{use_liveness: false, include_ir_schema: false, max_states: max_cap})
-        cnt = length(fsm_off["states"])
-        {"#{cnt}", "#{Float.round(cnt / ours_s, 2)}"}
-      rescue
-        _e ->
-          ratio_lb = Float.round(max_cap / ours_s, 2)
-          {">#{max_cap}", ">#{ratio_lb}"}
+      case Compiler.count_states(m.orig_doc, %Options{use_liveness: false, include_ir_schema: false, max_states: max_cap}) do
+        {:ok, cnt} ->
+          {"#{cnt}", "#{Float.round(cnt / ours_s, 2)}"}
+
+        {:limit_exceeded, cap} ->
+          ratio_lb = Float.round(cap / ours_s, 2)
+          {">#{cap}", ">#{ratio_lb}"}
       end
 
     IO.puts("  Ablation #{sh}: bases=#{reach_s} +DataLive=#{ours_s} +HistLive=#{hist_only_s} HP-=#{f3p_s_str} FP=#{fp}")
@@ -521,19 +525,18 @@ diff_rows =
     flat_t = Enum.reduce(fsm["states"], 0, &(&2 + length(&1["transitions"])))
     sigma = length(fsm["alphabet"])
 
-    # A. Independent SCION 4.3.28
+    # A. Independent SCION 4.3.28 (M8 uses bounded BFS 2,500 + 5 seeds + temp cycle-tick adapter)
+    extra_scion_args = if m.short == "M8", do: ["--max-bfs", "2500"], else: []
+    sc = run_scion_diff.(m.short, m.fsm_path, m.path, extra_scion_args)
+    if sc["div"] != 0 or sc["inconclusive"] != 0 do
+      raise("SCION divergence/inconclusive on #{m.short}: div=#{inspect(sc["mismatches"])} inc=#{inspect(sc["inconclusives"])}")
+    end
     {scion_cmp, scion_div, scion_snap, scion_nonterm} =
-      if m.short == "M8" do
-        {"--", "--", "--", "nonterm"}
-      else
-        sc = run_scion_diff.(m.short, m.fsm_path, m.path)
-        if sc["div"] != 0, do: raise("SCION divergence on #{m.short}: #{inspect(sc["mismatches"])}")
-        {"#{sc["cmp"]}", "#{sc["div"]}", "#{sc["snap"]}", "#{sc["nonterm"]}"}
-      end
+      {"#{sc["cmp"]}", "#{sc["div"]}", "#{sc["snap"]}", "#{sc["nonterm"]}"}
 
-    # B. Internal RSC.Interpreter replay (no oracle overwrite)
+    # B. Internal RSC.Interpreter replay (no oracle overwrite, 5 seeds)
     cov_traces = if flat_s <= 1_000, do: Algorithms.generate_transition_coverage(fsm, 2_000), else: []
-    walk_traces = Algorithms.generate_random_walks(fsm, 60, 35, 42)
+    walk_traces = Enum.flat_map(seeds, &Algorithms.generate_random_walks(fsm, 60, 35, &1))
     traces = cov_traces ++ walk_traces
 
     {int_steps, int_div, int_snap} =
@@ -613,12 +616,14 @@ syn_rows =
     fsm_path = Path.join(json_dir, "#{short}.json")
     File.write!(fsm_path, fsm_json)
 
-    # SCION 4.3.28
-    sc = run_scion_diff.(short, fsm_path, path)
-    if sc["div"] != 0, do: raise("SCION divergence on #{short}: #{inspect(sc["mismatches"])}")
+    # SCION 4.3.28 (BFS + 5 seeds)
+    sc = run_scion_diff.(short, fsm_path, path, [])
+    if sc["div"] != 0 or sc["inconclusive"] != 0 do
+      raise("SCION divergence/inconclusive on #{short}: #{inspect(sc["mismatches"])}")
+    end
 
-    # Internal RSC.Interpreter (40 walks + transition coverage)
-    walks = Algorithms.generate_random_walks(fsm, 40, 25, 42)
+    # Internal RSC.Interpreter (40 walks x 5 seeds + transition coverage)
+    walks = Enum.flat_map(seeds, &Algorithms.generate_random_walks(fsm, 40, 25, &1))
     cov = Algorithms.generate_transition_coverage(fsm, 200)
 
     int_steps =
@@ -671,4 +676,5 @@ File.write!(
   provenance_header <> Enum.join([syn_header | syn_rows], "\n") <> "\n"
 )
 
+File.rm_rf!(json_dir)
 IO.puts("=== All 6 RSC TSV files written successfully! ===")

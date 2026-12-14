@@ -11,14 +11,21 @@ scion_dir = Path.join(repo_root, "Joao_Nasa/continuacao/ambiente_execucao/oracle
 node_bin = "/home/jvrmalv/.local/share/mise/installs/node/25.2.1/bin/node"
 tsv_out = Path.join(repro_dir, "history_amnesia_rsc.tsv")
 
+seeds = [42, 101, 202, 303, 404]
+seeds_csv = Enum.join(seeds, ",")
+
 {git_hash_raw, 0} = System.cmd("git", ["-C", rsc_root, "rev-parse", "--short", "HEAD"])
 {git_status_raw, 0} = System.cmd("git", ["-C", rsc_root, "status", "--porcelain"])
 git_hash = String.trim(git_hash_raw)
 git_dirty = if String.trim(git_status_raw) == "", do: "clean", else: "dirty"
+if git_dirty != "clean" and System.get_env("ALLOW_DIRTY") != "1" do
+  raise "Refusing to export history-amnesia metrics from a dirty git working tree (#{git_hash}). Commit changes first or set ALLOW_DIRTY=1."
+end
 statifier_vsn = Application.spec(:statifier, :vsn) |> to_string()
 
 provenance_header = """
 # rsc_commit: #{git_hash} (#{git_dirty})
+# seeds: #{seeds_csv}
 # runtime: Elixir #{System.version()} / OTP #{System.otp_release()}, Statifier #{statifier_vsn}, SCION 4.3.28
 # provenance: regenerated (scripts/run_history_amnesia_experiment.exs)
 """
@@ -413,7 +420,7 @@ models = [
   {"M4", Path.join(flattener_root, "lib/original_scxml/_04_LightAndMotionSensingLightSwitch.scxml"), 500, true},
   {"M5", Path.join(flattener_root, "lib/original_scxml/_05_PresenceSimulationLightSwitch.scxml"), 500, true},
   {"M7", Path.join(flattener_root, "statechart_with_integrations/TrafficLightCtrl.scxml"), 500, true},
-  {"M8", Path.join(flattener_root, "harel_watch/watch.scxml"), 200, false}
+  {"M8", Path.join(flattener_root, "harel_watch/watch.scxml"), 200, true}
 ]
 
 tmp_dir = Path.join(System.tmp_dir!(), "rsc_history_amnesia_exp")
@@ -438,10 +445,15 @@ rows =
       flat_s = length(fsm["states"])
 
       {cov_traces, walk_traces, scen_traces} =
-        if use_scion do
+        if short != "M8" do
           mfsm = to_macro_fsm.(fsm)
           cov = Algorithms.generate_transition_coverage(mfsm, max_cov) |> Enum.map(&expand_macro_trace.(fsm, mfsm, &1))
-          walks = Algorithms.generate_random_walks(mfsm, 60, 35, 42) |> Enum.map(&expand_macro_trace.(fsm, mfsm, &1))
+
+          walks =
+            Enum.flat_map(seeds, fn sd ->
+              Algorithms.generate_random_walks(mfsm, 60, 35, sd)
+              |> Enum.map(&expand_macro_trace.(fsm, mfsm, &1))
+            end)
 
           mfsm_safe =
             if short == "M5" do
@@ -474,7 +486,7 @@ rows =
         else
           smap = Algorithms.index_fsm(fsm)
           cov = Algorithms.generate_transition_coverage(fsm, max_cov)
-          walks = Algorithms.generate_random_walks(fsm, 60, 35, 42)
+          walks = Enum.flat_map(seeds, &Algorithms.generate_random_walks(fsm, 60, 35, &1))
 
           scens =
             for {sname, wps} <- scenario_waypoints[short],
@@ -505,7 +517,8 @@ rows =
         if use_scion do
           fsm_path = Path.join(tmp_dir, "#{short}_#{var_label}_fsm.json")
           uc_path = Path.join(tmp_dir, "#{short}_#{var_label}_uc.json")
-          File.write!(fsm_path, Jason.encode!(fsm))
+          # replay_usecases_scion.py only reads fsm["schema"]["domains"]
+          File.write!(fsm_path, Jason.encode!(%{"schema" => fsm["schema"]}))
           File.write!(uc_path, Jason.encode!(Enum.map(ucs, &UseCaseTranslator.UseCase.to_map/1)))
 
           {out, 0} =
@@ -570,6 +583,7 @@ rows =
     if r_rsc.scion_fail not in [0, nil], do: raise("#{short} RSC had #{r_rsc.scion_fail} SCION failures!")
     if r_rsc.scen_miss != 0, do: raise("#{short} RSC missed #{r_rsc.scen_miss} history scenarios!")
     if r_amn.int_fail == 0, do: raise("#{short} Amnesia expected >0 interpreter failures!")
+    if short != "M5" and (r_amn.scion_fail || 0) == 0, do: raise("#{short} Amnesia expected >0 SCION failures!")
     if r_amn.scen_miss == 0, do: raise("#{short} Amnesia expected >0 missed scenarios!")
 
     %{
