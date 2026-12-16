@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" name="T09_tag_clash">
+	<state id="main">
+		<initial><transition target="P"/></initial>
+		<state id="P">
+			<initial><transition target="Idle"/></initial>
+			<state id="Idle"><transition event="next" target="Clock"/></state>
+			<state id="Clock"><transition event="next" target="ClockAlarm"/></state>
+			<state id="ClockAlarm"><transition event="next" target="Idle"/></state>
+			<history id="h" type="shallow"><transition target="Idle"/></history>
+			<transition event="leave" target="Q"/>
+		</state>
+		<state id="Q"><transition event="back" target="h"/></state>
+	</state>
+</scxml>

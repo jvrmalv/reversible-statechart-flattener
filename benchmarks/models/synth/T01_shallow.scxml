@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" name="T01_shallow">
+	<state id="main">
+		<initial><transition target="P"/></initial>
+		<state id="P">
+			<initial><transition target="A"/></initial>
+			<state id="A"><transition event="next" target="B"/></state>
+			<state id="B"><transition event="next" target="C"/></state>
+			<state id="C"><transition event="next" target="A"/></state>
+			<history id="h" type="shallow"><transition target="A"/></history>
+			<transition event="leave" target="Q"/>
+		</state>
+		<state id="Q">
+			<transition event="back" target="h"/>
+			<transition event="fresh" target="P"/>
+		</state>
+	</state>
+</scxml>

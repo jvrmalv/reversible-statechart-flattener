@@ -1,15 +1,19 @@
 alias RSC.{Algorithms, Compiler, Parser, StatifierOracle, UseCaseTranslator, Verifier}
 alias RSC.Compiler.Options
 
-repo_root = "/home/jvrmalv/code/artigo_3"
-rsc_root = Path.join(repo_root, "reversible_statechart_compiler")
-flattener_root = Path.join(repo_root, "statechart_flattener")
-repro_dir = Path.join(repo_root, "Joao_Nasa/continuacao/nfm2027/nfm2027_regular_r05/repro")
-synth_dir = Path.join(repro_dir, "ablation/synth/models")
+rsc_root = Path.expand("..", __DIR__)
+repo_root = System.get_env("ARTIGO_WORKSPACE_ROOT") || Path.expand("..", rsc_root)
+flattener_root = System.get_env("STATECHART_FLATTENER_ROOT") || Path.join(repo_root, "statechart_flattener")
+repro_dir = System.get_env("REPRO_DIR") || Path.join(repo_root, "Joao_Nasa/continuacao/nfm2027/nfm2027_regular_r05/repro")
+synth_dir = Path.join(rsc_root, "benchmarks/models/synth")
 json_dir = Path.join(System.tmp_dir!(), "rsc_export_fsm_json")
 scion_driver = Path.join(repro_dir, "diff/differential_rsc_scion.py")
-scion_dir = Path.join(repo_root, "Joao_Nasa/continuacao/ambiente_execucao/oracle")
-node_bin = "/home/jvrmalv/.local/share/mise/installs/node/25.2.1/bin/node"
+scion_dir = System.get_env("SCION_DIR") || Path.join(repo_root, "Joao_Nasa/continuacao/ambiente_execucao/oracle")
+node_bin =
+  System.get_env("NODE_BIN") ||
+    System.find_executable("node") ||
+    List.first(Path.wildcard(Path.expand("~/.local/share/mise/installs/node/*/bin/node"))) ||
+    "node"
 
 File.mkdir_p!(json_dir)
 
@@ -555,7 +559,7 @@ diff_rows =
 
     if int_div != 0, do: raise("Internal replay divergence on #{m.short}")
 
-    # C. Independent Statifier 1.9 (only where supported by Statifier 1.9)
+    # C. External Statifier 1.9 (only where supported by Statifier 1.9)
     {stat_steps_str, stat_div_str} =
       if m.short in ["M1", "M2"] do
         {:ok, srep} = StatifierOracle.verify_traces(m.xml, m.orig_doc, fsm, walk_traces)

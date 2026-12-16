@@ -3,18 +3,36 @@ defmodule RSC.CLI do
   Command-line interface for `RSC`.
   """
 
-  alias RSC.{Compiler, Decompiler, Verifier, Visualizer}
+  alias RSC.{Compiler, Decompiler, Parser, Verifier, Visualizer}
+  alias RSC.Compiler.Options
 
   def main(argv) do
-    case argv do
+    {flags, args} = Enum.split_with(argv, &String.starts_with?(&1, "--"))
+
+    case args do
       ["compile", input, output] ->
-        fsm = Compiler.compile_file(input)
+        use_liveness = "--no-liveness" not in flags
+        include_ir_schema = "--no-schema" not in flags
+        opts = %Options{use_liveness: use_liveness, include_ir_schema: include_ir_schema}
+        fsm = Compiler.compile_file(input, opts)
         output |> Path.dirname() |> File.mkdir_p!()
         File.write!(output, Jason.encode!(fsm, pretty: true))
-        stats = fsm["schema"]["reachability_stats"]
+        {states_cnt, trans_cnt} = fsm_counts(fsm)
 
         IO.puts(
-          "Compiled #{input} -> #{output} (#{stats["reachable_states"]} states, #{stats["total_transitions"]} transitions)"
+          "Compiled #{input} -> #{output} (liveness=#{use_liveness}, #{states_cnt} states, #{trans_cnt} transitions)"
+        )
+
+      ["ablate", input] ->
+        doc = Parser.parse_file(input)
+        fsm_on = Compiler.compile(doc, %Options{use_liveness: true, include_ir_schema: false})
+        fsm_off = Compiler.compile(doc, %Options{use_liveness: false, include_ir_schema: false})
+        {s_on, t_on} = fsm_counts(fsm_on)
+        {s_off, t_off} = fsm_counts(fsm_off)
+        ratio = if s_on > 0, do: Float.round(s_off / s_on, 2), else: 0.0
+
+        IO.puts(
+          "#{input}: with_liveness=#{s_on} states (#{t_on} transitions), without_liveness=#{s_off} states (#{t_off} transitions), ratio=#{ratio}x"
         )
 
       ["decompile", input, output] ->
@@ -44,7 +62,15 @@ defmodule RSC.CLI do
         )
 
       _ ->
-        IO.puts("Usage: mix run -e 'RSC.CLI.main(System.argv())' -- <compile|decompile|roundtrip|visualize> ...")
+        IO.puts(
+          "Usage: mix run -e 'RSC.CLI.main(System.argv())' -- <compile [--no-liveness] [--no-schema]|ablate|decompile|roundtrip|visualize> ..."
+        )
     end
+  end
+
+  defp fsm_counts(fsm) do
+    states = fsm["states"]
+    trans = Enum.reduce(states, 0, fn st, acc -> acc + length(st["transitions"]) end)
+    {length(states), trans}
   end
 end

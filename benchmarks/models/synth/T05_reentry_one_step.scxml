@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" name="T05_reentry_one_step">
+	<state id="main">
+		<initial><transition target="Par"/></initial>
+		<parallel id="Par">
+			<state id="R1">
+				<initial><transition target="Other"/></initial>
+				<state id="Other"><transition event="resume" target="h"/><transition event="reenter" target="Par"/></state>
+				<state id="M">
+					<initial><transition target="a"/></initial>
+					<state id="a"><transition event="e1" target="b"/><transition event="reenter" target="Par"/></state>
+					<state id="b"><transition event="e1" target="c"/></state>
+					<state id="c"><transition event="e1" target="a"/></state>
+					<history id="h" type="shallow"><transition target="a"/></history>
+					<transition event="pause" target="Other"/>
+				</state>
+			</state>
+			<state id="R2">
+				<initial><transition target="x"/></initial>
+				<state id="x"><transition event="tick" target="y"/></state>
+				<state id="y"><transition event="tick" target="x"/></state>
+			</state>
+		</parallel>
+	</state>
+</scxml>

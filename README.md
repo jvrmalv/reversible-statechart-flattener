@@ -17,26 +17,62 @@ An Elixir + `Statifier` model-to-model compiler that transforms hierarchical, co
    - `RSC.Algorithms` provides Layer-1 BFS shortest paths, waypoint chaining, transition coverage, random walks, and a Tabular Q-Learning environment (`RSC.Algorithms.RlEnv`).
    - `RSC.UseCaseTranslator` maps any flat FSM trace into concrete SCXML steps (`send_event`, `fire_timer`, `microstep_auto`, `internal_event`, `cycle_tick`, `advance_clock`, `send_event_open`) and replays them step-by-step on `RSC.Interpreter` (both original and decompiled SCXML).
 
-## Quick Start & Reproducibility
+## Reproducing the paper
 
-Requires **Elixir `~> 1.18`** and **Erlang/OTP `27+`**.
+Verified toolchain versions used for the NFM 2027 evaluation:
+- **Elixir / Erlang/OTP**: `Elixir 1.19.0` / `OTP 28` (`mix deps.get && mix deps.compile`)
+- **Lean 4**: pinned in [`proofs/lean-toolchain`](proofs/lean-toolchain) (`leanprover/lean4:v4.36.0`)
+- **Node / SCION (for external differential checks)**: `Node v25.2.1` and `@scion-scxml/scxml@4.3.28` (`SCION 4.3.28`)
+
+### 1. Check the Lean 4 mechanization
 
 ```bash
-# 1. Fetch and compile dependencies (statifier, jason, xml_builder)
+cd proofs
+lake build
+lake env lean CheckAxioms.lean
+```
+
+Expected output: `Build completed successfully (6 jobs).`, and every theorem in `CheckAxioms.lean` (`prop1a_*`, `prop1b_*`, `lfp_live*_sound`) reports only standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`) with zero `sorryAx` and zero custom axioms (see [`proofs/README.md`](proofs/README.md)).
+
+### 2. Reproduce liveness pruning (`with_liveness` vs. `without_liveness`)
+
+Self-contained synthetic models `T01–T11` (`benchmarks/models/synth/`) and the 39 W3C SCXML IRP fixtures (`test/fixtures/w3c_irp/`) are bundled directly in this repository. External benchmark models `M1–M8` are read from `../statechart_flattener` (or `$STATECHART_FLATTENER_ROOT`) pending itemis license confirmation.
+
+```bash
+# In-repo synthetic benchmark (self-contained)
+mix run -e 'RSC.CLI.main(System.argv())' -- ablate benchmarks/models/synth/T03_orthogonal.scxml
+# Expected: with_liveness=14 states (34 transitions), without_liveness=32 states (88 transitions), ratio=2.29x
+
+# M7 TrafficLightCtrl (requires ../statechart_flattener or STATECHART_FLATTENER_ROOT)
+mix run -e 'RSC.CLI.main(System.argv())' -- ablate ../statechart_flattener/statechart_with_integrations/TrafficLightCtrl.scxml
+# Expected: with_liveness=73 states (233 transitions), without_liveness=1309 states (6905 transitions), ratio=17.93x
+
+# Compile individually with and without liveness pruning
+mix run -e 'RSC.CLI.main(System.argv())' -- compile ../statechart_flattener/statechart_with_integrations/TrafficLightCtrl.scxml out/m7_pruned.json
+mix run -e 'RSC.CLI.main(System.argv())' -- compile --no-liveness ../statechart_flattener/statechart_with_integrations/TrafficLightCtrl.scxml out/m7_unpruned.json
+```
+
+### 3. Test suite & full paper exports
+
+```bash
+# Fetch and compile dependencies (statifier, jason, xml_builder)
 mix deps.get && mix deps.compile
 
-# 2. Run the full ExUnit verification suite (examples 01..09, T01..T11, M1..M7, Harel Watch)
+# Run the full ExUnit verification suite
 mix test --trace
-
-# 3. Run all benchmarks and generate reversed SCXML, Watch use cases, and Markdown report
-mix run scripts/run_all_benchmarks.exs
 ```
+
+The paper export scripts (`scripts/export_paper_metrics.exs`, `scripts/export_w3c_irp.exs`, `scripts/run_history_amnesia_experiment.exs`) default to sibling directories (`../statechart_flattener`, `../Joao_Nasa`) and `node` on `PATH`, and accept overrides via `STATECHART_FLATTENER_ROOT`, `REPRO_DIR`, `SCION_DIR`, `NODE_BIN`, `JOAO_NASA_ROOT`, and `ARTIGO_WORKSPACE_ROOT`.
 
 ## CLI Usage
 
 ```bash
-# Compile an SCXML model to RCT-FSM JSON
+# Compile an SCXML model to RCT-FSM JSON (with optional --no-liveness / --no-schema)
 mix run -e 'RSC.CLI.main(System.argv())' -- compile examples/03_shallow_deep_history.scxml out/03_rct.json
+mix run -e 'RSC.CLI.main(System.argv())' -- compile --no-liveness examples/03_shallow_deep_history.scxml out/03_unpruned.json
+
+# Compare state/transition counts with vs. without backward liveness pruning
+mix run -e 'RSC.CLI.main(System.argv())' -- ablate benchmarks/models/synth/T03_orthogonal.scxml
 
 # Decompile an RCT-FSM JSON back to W3C SCXML
 mix run -e 'RSC.CLI.main(System.argv())' -- decompile out/03_rct.json out/03_reversed.scxml

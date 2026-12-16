@@ -17,7 +17,10 @@ defmodule RSC.HistoryAmnesiaTest do
                   "Joao_Nasa/continuacao/nfm2027/nfm2027_regular_r05/repro/diff/replay_usecases_scion.py"
                 )
   @scion_dir Path.join(@repo_root, "Joao_Nasa/continuacao/ambiente_execucao/oracle")
-  @node_bin "/home/jvrmalv/.local/share/mise/installs/node/25.2.1/bin/node"
+  @node_bin System.get_env("NODE_BIN") ||
+              System.find_executable("node") ||
+              List.first(Path.wildcard(Path.expand("~/.local/share/mise/installs/node/*/bin/node"))) ||
+              "node"
 
   defp step_by(smap, sid, ev) do
     Enum.find(Map.fetch!(smap, sid)["transitions"], &(&1["input"] == ev))

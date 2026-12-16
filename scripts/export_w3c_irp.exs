@@ -2,14 +2,18 @@ alias RSC.{Algorithms, Compiler, Interpreter, Parser, UseCaseTranslator, Verifie
 alias RSC.Algorithms.{Step, Trace}
 alias RSC.Compiler.Options
 
-repo_root = "/home/jvrmalv/code/artigo_3"
-rsc_root = Path.join(repo_root, "reversible_statechart_compiler")
-repro_dir = Path.join(repo_root, "Joao_Nasa/continuacao/nfm2027/nfm2027_regular_r05/repro")
+rsc_root = Path.expand("..", __DIR__)
+repo_root = System.get_env("ARTIGO_WORKSPACE_ROOT") || Path.expand("..", rsc_root)
+repro_dir = System.get_env("REPRO_DIR") || Path.join(repo_root, "Joao_Nasa/continuacao/nfm2027/nfm2027_regular_r05/repro")
 fixtures_dir = Path.join(rsc_root, "test/fixtures/w3c_irp")
 manifest_path = Path.join(fixtures_dir, "manifest_subset.json")
 scion_driver = Path.join(repro_dir, "diff/differential_rsc_scion.py")
-scion_dir = Path.join(repo_root, "Joao_Nasa/continuacao/ambiente_execucao/oracle")
-node_bin = "/home/jvrmalv/.local/share/mise/installs/node/25.2.1/bin/node"
+scion_dir = System.get_env("SCION_DIR") || Path.join(repo_root, "Joao_Nasa/continuacao/ambiente_execucao/oracle")
+node_bin =
+  System.get_env("NODE_BIN") ||
+    System.find_executable("node") ||
+    List.first(Path.wildcard(Path.expand("~/.local/share/mise/installs/node/*/bin/node"))) ||
+    "node"
 
 seeds = [42, 101, 202, 303, 404]
 seeds_csv = Enum.join(seeds, ",")

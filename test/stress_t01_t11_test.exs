@@ -268,11 +268,7 @@ defmodule RSC.StressT01T11Test do
   end
 
   test "Statifier 1.9 differential cross-check passes step-by-step (leaves + datamodel) on supported synthetic corpus models (T01..T04, T06, T08..T11)" do
-    synth_dir =
-      Path.expand(
-        "../../Joao_Nasa/continuacao/nfm2027/nfm2027_regular_r05/repro/ablation/synth/models",
-        __DIR__
-      )
+    synth_dir = Path.expand("../benchmarks/models/synth", __DIR__)
 
     supported =
       for prefix <- ~w(T01 T02 T03 T04 T06 T08 T09 T10 T11) do

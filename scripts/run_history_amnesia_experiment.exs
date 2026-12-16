@@ -2,13 +2,17 @@ alias RSC.{Algorithms, Compiler, HistoryAmnesia, Parser, UseCaseTranslator}
 alias RSC.Algorithms.{Step, Trace}
 alias RSC.Compiler.Options
 
-repo_root = "/home/jvrmalv/code/artigo_3"
-rsc_root = Path.join(repo_root, "reversible_statechart_compiler")
-flattener_root = Path.join(repo_root, "statechart_flattener")
-repro_dir = Path.join(repo_root, "Joao_Nasa/continuacao/nfm2027/nfm2027_regular_r05/repro")
+rsc_root = Path.expand("..", __DIR__)
+repo_root = System.get_env("ARTIGO_WORKSPACE_ROOT") || Path.expand("..", rsc_root)
+flattener_root = System.get_env("STATECHART_FLATTENER_ROOT") || Path.join(repo_root, "statechart_flattener")
+repro_dir = System.get_env("REPRO_DIR") || Path.join(repo_root, "Joao_Nasa/continuacao/nfm2027/nfm2027_regular_r05/repro")
 scion_replay = Path.join(repro_dir, "diff/replay_usecases_scion.py")
-scion_dir = Path.join(repo_root, "Joao_Nasa/continuacao/ambiente_execucao/oracle")
-node_bin = "/home/jvrmalv/.local/share/mise/installs/node/25.2.1/bin/node"
+scion_dir = System.get_env("SCION_DIR") || Path.join(repo_root, "Joao_Nasa/continuacao/ambiente_execucao/oracle")
+node_bin =
+  System.get_env("NODE_BIN") ||
+    System.find_executable("node") ||
+    List.first(Path.wildcard(Path.expand("~/.local/share/mise/installs/node/*/bin/node"))) ||
+    "node"
 tsv_out = Path.join(repro_dir, "history_amnesia_rsc.tsv")
 
 seeds = [42, 101, 202, 303, 404]

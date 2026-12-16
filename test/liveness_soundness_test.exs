@@ -7,10 +7,7 @@ defmodule RSC.LivenessSoundnessTest do
   @repo_root Path.expand("../..", __DIR__)
   @orig_dir Path.join(@repo_root, "statechart_flattener/lib/original_scxml")
   @int_dir Path.join(@repo_root, "statechart_flattener/statechart_with_integrations")
-  @synth_dir Path.join(
-               @repo_root,
-               "Joao_Nasa/continuacao/nfm2027/nfm2027_regular_r05/repro/ablation/synth/models"
-             )
+  @synth_dir Path.expand("../benchmarks/models/synth", __DIR__)
 
   test "multi-target initial inside compound state preserves history and control-graph reachability" do
     xml = """

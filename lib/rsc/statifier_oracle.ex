@@ -2,7 +2,7 @@ defmodule RSC.StatifierOracle do
   @moduledoc """
   Direct bridge to `Statifier`'s own W3C SCXML runtime (`Statifier.parse/2`,
   `Statifier.initialize/2`, `Statifier.send_sync/3`, `Statifier.active_leaf_states/1`)
-  for independent differential cross-validation of supported W3C SCXML models,
+  for external differential cross-validation of supported W3C SCXML models,
   checking both active leaves and guard-relevant datamodel variables at every step.
   """
 

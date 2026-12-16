@@ -545,7 +545,9 @@ defmodule LatexDiff do
   end
 end
 
-joao_root = "/home/jvrmalv/code/artigo_3/Joao_Nasa"
+joao_root =
+  System.get_env("JOAO_NASA_ROOT") ||
+    Path.expand("../../Joao_Nasa", __DIR__)
 r5_rel = "continuacao/nfm2027/nfm2027_regular_r05"
 
 {old_tex, 0} =

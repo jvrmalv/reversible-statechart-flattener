@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" name="T04_two_registers">
+	<state id="main">
+		<initial><transition target="Top"/></initial>
+		<state id="Top">
+			<initial><transition target="P1"/></initial>
+			<state id="P1">
+				<initial><transition target="A1"/></initial>
+				<state id="A1"><transition event="e1" target="A2"/></state>
+				<state id="A2"><transition event="e1" target="A1"/></state>
+				<history id="h1" type="shallow"><transition target="A1"/></history>
+				<transition event="go2" target="h2"/>
+			</state>
+			<state id="P2">
+				<initial><transition target="B1"/></initial>
+				<state id="B1"><transition event="e2" target="B2"/></state>
+				<state id="B2"><transition event="e2" target="B1"/></state>
+				<history id="h2" type="shallow"><transition target="B2"/></history>
+				<transition event="go1" target="h1"/>
+			</state>
+		</state>
+	</state>
+</scxml>
